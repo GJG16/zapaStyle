@@ -1,0 +1,412 @@
+﻿<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title>Gestión de Pedidos - The Sneaker Vault Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <style>
+        .badge-estado {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            border-radius: 20px;
+        }
+        .badge-PEDIDO_REALIZADO {
+            background-color: #0d6efd;
+            color: white;
+        }
+        .badge-ENVIANDO {
+            background-color: #ffc107;
+            color: #000;
+        }
+        .badge-ENTREGADO {
+            background-color: #198754;
+            color: white;
+        }
+        .select-estado {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+            border-radius: 0.25rem;
+            border: 1px solid #dee2e6;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .select-estado:hover {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+        .table-pedidos th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+        .pedido-row:hover {
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar Admin -->
+    <div th:replace="~{fragments/admin-navbar :: navbar}"></div>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="bi bi-box-seam"></i> Gestión de Pedidos
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i>
+                            <strong>Estados del Pedido:</strong>
+                            <span class="badge badge-estado badge-PEDIDO_REALIZADO ms-2">Pedido Realizado</span>
+                            <span class="badge badge-estado badge-ENVIANDO ms-2">Enviando</span>
+                            <span class="badge badge-estado badge-ENTREGADO ms-2">Entregado</span>
+                        </div>
+
+                        <!-- Tabla de Pedidos -->
+                        <div class="table-responsive">
+                            <table class="table table-hover table-pedidos">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Cliente</th>
+                                        <th>Fecha</th>
+                                        <th>Total (USD)</th>
+                                        <th>Total (PEN)</th>
+                                        <th>Estado</th>
+                                        <th>Actualizar Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="pedido : ${pedidos}" class="pedido-row">
+                                        <td th:text="${pedido.numero}">#001</td>
+                                        <td>
+                                            <div>
+                                                <strong th:text="${pedido.cliente.nombre + (pedido.cliente.apellidos != null ? ' ' + pedido.cliente.apellidos : '')}">Juan Pérez</strong>
+                                                <br>
+                                                <small class="text-muted" th:text="${pedido.cliente.email}">juan@email.com</small>
+                                            </div>
+                                        </td>
+                                        <td th:text="${#temporals.format(pedido.fecha, 'dd/MM/yyyy HH:mm')}">25/11/2025 14:30</td>
+                                        <td>
+                                            <strong>$<span th:text="${#numbers.formatDecimal(pedido.totalUSD, 0, 'COMMA', 2, 'POINT')}">219.98</span></strong>
+                                        </td>
+                                        <td>
+                                            <span>S/<span th:text="${#numbers.formatDecimal(pedido.totalPEN, 0, 'COMMA', 2, 'POINT')}">813.93</span></span>
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-estado"
+                                                  th:classappend="${'badge-' + pedido.estado}"
+                                                  th:data-estado="${pedido.estado}">
+                                                <span th:switch="${pedido.estado}">
+                                                    <span th:case="'PEDIDO_REALIZADO'">Pedido Realizado</span>
+                                                    <span th:case="'ENVIANDO'">Enviando</span>
+                                                    <span th:case="'ENTREGADO'">Entregado</span>
+                                                    <span th:case="'LISTO_PARA_RECOGER'">Listo para Recoger</span>
+                                                    <span th:case="*" th:text="${pedido.estado}">Estado</span>
+                                                </span>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <select class="form-select form-select-sm select-estado"
+                                                    th:data-pedido-id="${pedido.id}"
+                                                    th:data-estado-actual="${pedido.estado}"
+                                                    onchange="cambiarEstadoPedido(this)">
+                                                <option value="" th:text="${pedido.estado}">-- Estado Actual --</option>
+                                                <option value="PEDIDO_REALIZADO" 
+                                                        th:selected="${pedido.estado == 'PEDIDO_REALIZADO'}">
+                                                    Pedido Realizado
+                                                </option>
+                                                <option value="ENVIANDO"
+                                                        th:selected="${pedido.estado == 'ENVIANDO'}">
+                                                    Enviando
+                                                </option>
+                                                <option value="ENTREGADO"
+                                                        th:selected="${pedido.estado == 'ENTREGADO'}">
+                                                    Entregado
+                                                </option>
+                                                <option value="LISTO_PARA_RECOGER"
+                                                        th:selected="${pedido.estado == 'LISTO_PARA_RECOGER'}">
+                                                    Listo para Recoger
+                                                </option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-info" 
+                                                    onclick="verDetallePedido(this)"
+                                                    th:data-pedido-id="${pedido.id}">
+                                                <i class="bi bi-eye"></i> Ver
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(pedidos)}">
+                                        <td colspan="8" class="text-center text-muted py-4">
+                                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                            <p class="mb-0 mt-2">No hay pedidos registrados</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Detalle del Pedido -->
+    <div class="modal fade" id="modalDetallePedido" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-receipt"></i> Detalle del Pedido #<span id="detallePedidoId"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="detallePedidoContent">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Obtener token CSRF
+        const csrfToken = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+
+        // Función para cambiar el estado del pedido
+        function cambiarEstadoPedido(selectElement) {
+            const pedidoId = selectElement.getAttribute('data-pedido-id');
+            const nuevoEstado = selectElement.value;
+
+            if (!nuevoEstado) {
+                return;
+            }
+
+            Swal.fire({
+                title: '¿Confirmar cambio de estado?',
+                text: `¿Deseas cambiar el estado de este pedido?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#0d6efd',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, cambiar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    actualizarEstado(pedidoId, nuevoEstado, selectElement);
+                } else {
+                    // Revertir el select si cancela
+                    const row = selectElement.closest('tr');
+                    const badge = row.querySelector('.badge-estado');
+                    const estadoActual = badge.getAttribute('data-estado');
+                    selectElement.value = estadoActual;
+                }
+            });
+        }
+
+        function actualizarEstado(pedidoId, nuevoEstado, selectElement) {
+            fetch(`/api/admin/ventas/${pedidoId}/estado`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    [csrfHeader]: csrfToken
+                },
+                body: JSON.stringify({ estado: nuevoEstado })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Actualizar el badge en la tabla
+                    const row = selectElement.closest('tr');
+                    const badge = row.querySelector('.badge-estado');
+                    
+                    // Remover todas las clases de estado
+                    badge.classList.remove('badge-PEDIDO_REALIZADO', 'badge-ENVIANDO', 'badge-ENTREGADO');
+                    
+                    // Agregar la nueva clase
+                    badge.classList.add('badge-' + data.estado);
+                    badge.textContent = data.estadoDisplay;
+                    badge.setAttribute('data-estado', data.estado);
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Estado actualizado!',
+                        text: data.message,
+                        showConfirmButton: false,
+                        timer: 1500
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: data.message
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'No se pudo actualizar el estado'
+                });
+            });
+        }
+
+        function verDetallePedido(button) {
+            const pedidoId = button.getAttribute('data-pedido-id');
+            document.getElementById('detallePedidoId').textContent = pedidoId;
+            
+            // Mostrar modal con loader
+            const modal = new bootstrap.Modal(document.getElementById('modalDetallePedido'));
+            modal.show();
+            
+            // Cargar detalles del pedido
+            fetch(`/admin/pedidos/${pedidoId}/detalle`, {
+                headers: {
+                    [csrfHeader]: csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                mostrarDetallePedido(data);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('detallePedidoContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i> Error al cargar los detalles del pedido
+                    </div>
+                `;
+            });
+        }
+        
+        function mostrarDetallePedido(data) {
+            const estadosBadge = {
+                'PEDIDO_REALIZADO': 'bg-primary',
+                'ENVIADO': 'bg-info',
+                'ENTREGADO': 'bg-success',
+                'LISTO_PARA_RECOGER': 'bg-warning'
+            };
+            
+            const deliveryText = data.deliveryMethod === 'DELIVERY' ? 'Envío a domicilio' : 'Recojo en tienda';
+            const paymentText = {
+                'CARD': 'Tarjeta',
+                'YAPE': 'Yape',
+                'CASH': 'Efectivo'
+            }[data.paymentMethod] || data.paymentMethod;
+            
+            let html = `
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2"><i class="bi bi-person"></i> Cliente</h6>
+                        <p class="mb-1"><strong>${data.cliente.nombre}</strong></p>
+                        <p class="mb-1 text-muted"><i class="bi bi-envelope"></i> ${data.cliente.email}</p>
+                        ${data.cliente.telefono ? `<p class="mb-0 text-muted"><i class="bi bi-telephone"></i> ${data.cliente.telefono}</p>` : ''}
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2"><i class="bi bi-info-circle"></i> Información del Pedido</h6>
+                        <p class="mb-1"><strong>Estado:</strong> <span class="badge ${estadosBadge[data.estado]}">${data.estado.replace(/_/g, ' ')}</span></p>
+                        <p class="mb-1"><strong>Fecha:</strong> ${new Date(data.fecha).toLocaleString('es-PE')}</p>
+                        <p class="mb-1"><strong>Entrega:</strong> ${deliveryText}</p>
+                        <p class="mb-0"><strong>Pago:</strong> ${paymentText} <span class="badge ${data.paymentStatus === 'PAID' ? 'bg-success' : 'bg-warning'}">${data.paymentStatus === 'PAID' ? 'Pagado' : 'Pendiente'}</span></p>
+                    </div>
+                </div>
+                
+                ${data.direccionEnvio ? `
+                    <div class="alert alert-info mb-3">
+                        <i class="bi bi-geo-alt"></i> <strong>Dirección de envío:</strong> ${data.direccionEnvio}
+                    </div>
+                ` : ''}
+                
+                ${data.pickupCode ? `
+                    <div class="alert alert-warning mb-3">
+                        <i class="bi bi-qr-code"></i> <strong>Código de recojo:</strong> <span class="badge bg-dark fs-6">${data.pickupCode}</span>
+                    </div>
+                ` : ''}
+                
+                <h6 class="text-muted mb-3"><i class="bi bi-cart"></i> Productos</h6>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th class="text-center">Cantidad</th>
+                                <th class="text-end">Precio Unit.</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            data.items.forEach(item => {
+                html += `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <img src="/img/${item.productoImagen}" alt="${item.productoNombre}" 
+                                     style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;" 
+                                     class="me-2">
+                                <span>${item.productoNombre}</span>
+                            </div>
+                        </td>
+                        <td class="text-center">${item.cantidad}</td>
+                        <td class="text-end">$${item.precioUnitarioUSD.toFixed(2)}</td>
+                        <td class="text-end"><strong>$${item.totalUSD.toFixed(2)}</strong></td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="border-top pt-3">
+                    <div class="row">
+                        <div class="col-md-6 offset-md-6">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Subtotal:</span>
+                                <span>$${data.subtotalUSD.toFixed(2)}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>IGV (18%):</span>
+                                <span>$${data.igvUSD.toFixed(2)}</span>
+                            </div>
+                            <div class="d-flex justify-content-between border-top pt-2">
+                                <strong>Total:</strong>
+                                <strong class="text-primary fs-5">$${data.totalUSD.toFixed(2)}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between text-muted">
+                                <small>En soles:</small>
+                                <small>S/ ${data.totalPEN.toFixed(2)}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('detallePedidoContent').innerHTML = html;
+        }
+    </script>
+</body>
+</html>

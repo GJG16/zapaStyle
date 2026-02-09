@@ -1,0 +1,11 @@
+package com.zapastyle.dto;
+
+import lombok.Data;
+
+@Data
+public class SignupRequest {
+    private String nombre;
+    private String email;
+    private String password;
+    private String telefono;
+}

@@ -1,0 +1,879 @@
+/* =================================================
+   ZAPASTYLE - ESTILOS MEJORADOS CON TODAS LAS FUNCIONALIDADES
+   ================================================= */
+
+/* 1. VARIABLES CSS Y MODO OSCURO
+   ================================================= */
+:root {
+    --primary-color: #3498db;
+    --secondary-color: #2ecc71;
+    --danger-color: #e74c3c;
+    --warning-color: #f39c12;
+    --dark-color: #2c3e50;
+    --light-color: #ecf0f1;
+    --bg-color: #ffffff;
+    --text-color: #333333;
+    --border-color: #ddd;
+    --shadow: 0 2px 4px rgba(0,0,0,0.1);
+    --shadow-hover: 0 4px 8px rgba(0,0,0,0.15);
+    --transition: all 0.3s ease;
+}
+
+/* Modo oscuro: admite clase .dark-mode y atributo data-theme="dark" en <body> */
+.dark-mode,
+body[data-theme='dark'] {
+    --bg-color: #1a1a1a;
+    --text-color: #f0f0f0;
+    --border-color: #444;
+    --dark-color: #f0f0f0;
+    --light-color: #2c2c2c;
+    --shadow: 0 2px 4px rgba(0,0,0,0.3);
+    --shadow-hover: 0 4px 8px rgba(0,0,0,0.4);
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    transition: var(--transition);
+}
+
+/* Estilos del navbar por defecto (modo claro) */
+.navbar,
+nav.navbar {
+    background-color: #ffffff !important;
+}
+
+.navbar-brand,
+.nav-link,
+.navbar .nav-link {
+    color: #333333 !important;
+}
+
+.navbar .btn-outline-secondary,
+.navbar .btn-outline-warning {
+    color: #333 !important;
+    border-color: #ffc107 !important;
+}
+
+/* Estilos específicos para modo oscuro */
+.dark-mode .navbar,
+.dark-mode nav.navbar,
+body[data-theme='dark'] .navbar,
+body[data-theme='dark'] nav.navbar,
+html[data-theme='dark'] .navbar,
+html[data-theme='dark'] nav.navbar {
+    background-color: #2d2d2d !important;
+    border-color: #444 !important;
+}
+
+.dark-mode .navbar-brand,
+.dark-mode .nav-link,
+.dark-mode .navbar .nav-link,
+body[data-theme='dark'] .navbar-brand,
+body[data-theme='dark'] .nav-link,
+body[data-theme='dark'] .navbar .nav-link,
+html[data-theme='dark'] .navbar-brand,
+html[data-theme='dark'] .nav-link,
+html[data-theme='dark'] .navbar .nav-link {
+    color: #f0f0f0 !important;
+}
+
+.dark-mode .nav-link:hover,
+body[data-theme='dark'] .nav-link:hover {
+    color: #ffc107 !important;
+}
+
+.dark-mode .btn-outline-secondary,
+.dark-mode .btn-outline-warning,
+.dark-mode .navbar .btn-outline-secondary,
+.dark-mode .navbar .btn-outline-warning,
+body[data-theme='dark'] .btn-outline-secondary,
+body[data-theme='dark'] .btn-outline-warning,
+body[data-theme='dark'] .navbar .btn-outline-secondary,
+body[data-theme='dark'] .navbar .btn-outline-warning,
+html[data-theme='dark'] .btn-outline-secondary,
+html[data-theme='dark'] .btn-outline-warning,
+html[data-theme='dark'] .navbar .btn-outline-secondary,
+html[data-theme='dark'] .navbar .btn-outline-warning {
+    color: #ffc107 !important;
+    border-color: #ffc107 !important;
+    background-color: transparent !important;
+}
+
+.dark-mode .btn-outline-secondary:hover,
+.dark-mode .btn-outline-warning:hover,
+body[data-theme='dark'] .btn-outline-secondary:hover,
+body[data-theme='dark'] .btn-outline-warning:hover {
+    background-color: #ffc107 !important;
+    color: #1a1a1a !important;
+}
+
+.dark-mode .search-form .form-control,
+body[data-theme='dark'] .search-form .form-control {
+    background-color: #1a1a1a !important;
+    border-color: #444 !important;
+    color: #f0f0f0 !important;
+}
+
+.dark-mode .search-form .form-control::placeholder,
+body[data-theme='dark'] .search-form .form-control::placeholder {
+    color: #888 !important;
+}
+
+.dark-mode .navbar-toggler,
+body[data-theme='dark'] .navbar-toggler {
+    border-color: #444 !important;
+}
+
+.dark-mode .navbar-toggler-icon,
+body[data-theme='dark'] .navbar-toggler-icon {
+    filter: invert(1);
+}
+
+.dark-mode .dropdown-menu,
+body[data-theme='dark'] .dropdown-menu {
+    background-color: #2d2d2d !important;
+    border-color: #444 !important;
+}
+
+.dark-mode .dropdown-item,
+body[data-theme='dark'] .dropdown-item {
+    color: #f0f0f0 !important;
+}
+
+.dark-mode .dropdown-item:hover,
+body[data-theme='dark'] .dropdown-item:hover {
+    background-color: #3d3d3d !important;
+    color: #ffc107 !important;
+}
+
+/* 2. SKELETON LOADERS
+   ================================================= */
+.skeleton {
+    animation: skeleton-loading 1s linear infinite alternate;
+}
+
+@keyframes skeleton-loading {
+    0% {
+        background-color: #f0f0f0;
+    }
+    100% {
+        background-color: #e0e0e0;
+    }
+}
+
+.dark-mode .skeleton {
+    @keyframes skeleton-loading {
+        0% {
+            background-color: #2c2c2c;
+        }
+        100% {
+            background-color: #3c3c3c;
+        }
+    }
+}
+
+.skeleton-image {
+    height: 200px;
+    width: 100%;
+    background-color: #f0f0f0;
+}
+
+.skeleton-text {
+    height: 20px;
+    margin: 10px 0;
+    background-color: #f0f0f0;
+    border-radius: 4px;
+}
+
+.skeleton-text.short {
+    width: 60%;
+}
+
+/* 3. LAZY LOADING IMÁGENES
+   ================================================= */
+img[data-src] {
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+img[data-src].loaded {
+    opacity: 1;
+}
+
+/* 4. NOTIFICACIONES
+   ================================================= */
+.notification-bell {
+    position: relative;
+    cursor: pointer;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background-color: var(--danger-color);
+    color: white;
+    border-radius: 50%;
+    padding: 2px 6px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.notification-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 320px;
+    max-height: 400px;
+    overflow-y: auto;
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: var(--shadow-hover);
+    z-index: 1000;
+    display: none;
+}
+
+.notification-dropdown.show {
+    display: block;
+}
+
+.notification-item {
+    padding: 15px;
+    border-bottom: 1px solid var(--border-color);
+    transition: var(--transition);
+}
+
+.notification-item:hover {
+    background-color: var(--light-color);
+}
+
+.notification-item.unread {
+    background-color: #e3f2fd;
+}
+
+.dark-mode .notification-item.unread {
+    background-color: #1e3a5f;
+}
+
+/* 5. WISHLIST / FAVORITOS
+   ================================================= */
+.wishlist-icon {
+    color: var(--border-color);
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 24px;
+}
+
+.wishlist-icon:hover,
+.wishlist-icon.active {
+    color: var(--danger-color);
+    transform: scale(1.2);
+}
+
+/* 6. REVIEWS Y RATINGS
+   ================================================= */
+.rating-stars {
+    display: inline-flex;
+    gap: 5px;
+}
+
+.rating-star {
+    color: #ddd;
+    cursor: pointer;
+    font-size: 24px;
+    transition: var(--transition);
+}
+
+.rating-star:hover,
+.rating-star.active {
+    color: var(--warning-color);
+    transform: scale(1.1);
+}
+
+.review-item {
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color) !important;
+    transition: var(--transition);
+}
+
+.review-item:hover {
+    box-shadow: var(--shadow-hover);
+}
+
+.admin-response {
+    background-color: var(--light-color) !important;
+    border-left: 3px solid var(--primary-color);
+}
+
+/* 7. FILTROS Y BÚSQUEDA
+   ================================================= */
+.filter-panel {
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.filter-panel h5 {
+    color: var(--text-color);
+    margin-bottom: 15px;
+}
+
+.search-autocomplete {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    max-height: 300px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: var(--shadow);
+}
+
+.search-autocomplete-item {
+    padding: 10px 15px;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.search-autocomplete-item:hover {
+    background-color: var(--light-color);
+}
+
+/* 8. TARJETAS DE PRODUCTO MEJORADAS
+   ================================================= */
+.product-card {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: var(--transition);
+    background-color: var(--bg-color);
+    position: relative;
+}
+
+.product-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-hover);
+}
+
+.product-card-image {
+    position: relative;
+    overflow: hidden;
+    height: 250px;
+}
+
+.product-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+}
+
+.product-card:hover .product-card-image img {
+    transform: scale(1.1);
+}
+
+.product-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background-color: var(--danger-color);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.product-badge.new {
+    background-color: var(--secondary-color);
+}
+
+.product-badge.sale {
+    background-color: var(--danger-color);
+}
+
+.product-quick-actions {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.quick-action-btn {
+    background-color: white;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: var(--shadow);
+}
+
+.quick-action-btn:hover {
+    transform: scale(1.1);
+    box-shadow: var(--shadow-hover);
+}
+
+/* 9. TOASTS / NOTIFICACIONES EMERGENTES
+   ================================================= */
+.toast-notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    padding: 15px 20px;
+    border-radius: 8px;
+    color: white;
+    font-weight: 500;
+    box-shadow: var(--shadow-hover);
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(50px);
+    transition: var(--transition);
+}
+
+.toast-notification.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast-notification.success {
+    background-color: var(--secondary-color);
+}
+
+.toast-notification.error {
+    background-color: var(--danger-color);
+}
+
+.toast-notification.info {
+    background-color: var(--primary-color);
+}
+
+.toast-notification.warning {
+    background-color: var(--warning-color);
+}
+
+/* 10. DARK MODE TOGGLE
+   ================================================= */
+.dark-mode-toggle {
+    position: relative;
+    display: inline-block;
+    width: 60px;
+    height: 34px;
+}
+
+.dark-mode-toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.dark-mode-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: var(--transition);
+    border-radius: 34px;
+}
+
+.dark-mode-slider:before {
+    position: absolute;
+    content: "☀️";
+    height: 26px;
+    width: 26px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    transition: var(--transition);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+input:checked + .dark-mode-slider {
+    background-color: var(--primary-color);
+}
+
+input:checked + .dark-mode-slider:before {
+    transform: translateX(26px);
+    content: "🌙";
+}
+
+/* 11. PAGINACIÓN
+   ================================================= */
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 30px;
+}
+
+.pagination .page-item {
+    list-style: none;
+}
+
+.pagination .page-link {
+    padding: 10px 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    color: var(--text-color);
+    text-decoration: none;
+    transition: var(--transition);
+    background-color: var(--bg-color);
+}
+
+.pagination .page-link:hover {
+    background-color: var(--light-color);
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.pagination .page-item.disabled .page-link {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 12. DASHBOARD Y GRÁFICOS
+   ================================================= */
+.dashboard-card {
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 20px;
+    transition: var(--transition);
+}
+
+.dashboard-card:hover {
+    box-shadow: var(--shadow-hover);
+}
+
+.stat-card {
+    text-align: center;
+    padding: 30px;
+    border-radius: 12px;
+    color: white;
+}
+
+.stat-card.primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.stat-card.success {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.stat-card.warning {
+    background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+    color: #333;
+}
+
+.stat-card.info {
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    color: #333;
+}
+
+.stat-value {
+    font-size: 36px;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.stat-label {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+/* 13. MODAL MEJORADO
+   ================================================= */
+.modal-content {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-footer {
+    border-top: 1px solid var(--border-color);
+}
+
+/* 14. ANIMACIONES
+   ================================================= */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.5s ease;
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.slide-in-right {
+    animation: slideInRight 0.5s ease;
+}
+
+@keyframes bounce {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+.bounce {
+    animation: bounce 0.5s ease;
+}
+
+/* 15. RESPONSIVE
+   ================================================= */
+@media (max-width: 768px) {
+    .notification-dropdown {
+        width: 100%;
+        max-width: 320px;
+    }
+    
+    .filter-panel {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+    
+    .product-card-image {
+        height: 200px;
+    }
+    
+    .toast-notification {
+        left: 20px;
+        right: 20px;
+    }
+}
+
+/* 16. BREADCRUMBS
+   ================================================= */
+.breadcrumb {
+    background-color: transparent;
+    padding: 0;
+    margin-bottom: 20px;
+}
+
+.breadcrumb-item {
+    color: var(--text-color);
+}
+
+.breadcrumb-item.active {
+    color: var(--primary-color);
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+    content: "›";
+    color: var(--border-color);
+}
+
+/* 17. TOOLTIPS
+   ================================================= */
+.tooltip-custom {
+    position: relative;
+    display: inline-block;
+}
+
+.tooltip-custom .tooltip-text {
+    visibility: hidden;
+    background-color: #333;
+    color: white;
+    text-align: center;
+    padding: 5px 10px;
+    border-radius: 6px;
+    position: absolute;
+    z-index: 1;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+}
+
+.tooltip-custom:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* 18. EMPTY STATES
+   ================================================= */
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.empty-state-icon {
+    font-size: 64px;
+    opacity: 0.3;
+    margin-bottom: 20px;
+}
+
+.empty-state-title {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text-color);
+}
+
+.empty-state-message {
+    color: var(--text-color);
+    opacity: 0.7;
+    margin-bottom: 20px;
+}
+
+/* 19. CARRITO MEJORADO
+   ================================================= */
+.cart-drawer {
+    position: fixed;
+    right: -400px;
+    top: 0;
+    width: 400px;
+    height: 100vh;
+    background-color: var(--bg-color);
+    box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+    transition: right 0.3s ease;
+    z-index: 1000;
+    overflow-y: auto;
+}
+
+.cart-drawer.open {
+    right: 0;
+}
+
+.cart-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    z-index: 999;
+    display: none;
+}
+
+.cart-overlay.show {
+    display: block;
+}
+
+/* 20. LANGUAGE SELECTOR
+   ================================================= */
+.language-selector {
+    display: flex;
+    gap: 10px;
+}
+
+.language-btn {
+    padding: 5px 10px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.language-btn:hover,
+.language-btn.active {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+/* 21. FOOTER STICKY (AL FINAL DE LA PÁGINA)
+   ================================================= */
+html {
+    height: 100%;
+    min-height: 100vh;
+}
+
+body {
+    min-height: 100vh;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0;
+    padding: 0;
+}
+
+/* Forzar flexbox en todas las páginas */
+body.has-footer,
+body.bg-light {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100vh !important;
+}
+
+/* El main debe ocupar todo el espacio disponible */
+main,
+.container:first-of-type {
+    flex: 1 0 auto !important;
+    width: 100%;
+}
+
+/* El footer debe estar siempre al final */
+footer, 
+#appFooter,
+[id*="footer"],
+.footer {
+    flex-shrink: 0 !important;
+    margin-top: auto !important;
+    width: 100% !important;
+    position: relative !important;
+}
+
+/* Prevenir que el footer se mueva con el zoom */
+@media screen and (min-width: 1px) {
+    footer, #appFooter {
+        position: relative !important;
+        bottom: auto !important;
+        left: auto !important;
+        right: auto !important;
+    }
+}
+

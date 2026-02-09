@@ -1,0 +1,1133 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Analíticas - The Sneaker Vault Admin</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- jsPDF y html2canvas para exportar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --info-gradient: linear-gradient(135deg, #3494e6 0%, #ec6ead 100%);
+            --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        body {
+            background: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .dashboard-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 2.5rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .stat-card .card-body {
+            padding: 1.5rem;
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+        
+        .chart-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+        
+        .chart-card .card-header {
+            border: none;
+            padding: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .chart-container {
+            position: relative;
+            padding: 1.5rem;
+        }
+        
+        .btn-export {
+            background: var(--primary-gradient);
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+            color: white;
+        }
+        
+        .badge-custom {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        
+        .gradient-primary { background: var(--primary-gradient); }
+        .gradient-success { background: var(--success-gradient); }
+        .gradient-info { background: var(--info-gradient); }
+        .gradient-warning { background: var(--warning-gradient); }
+        
+        .table-modern {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .table-modern thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .table-modern tbody tr {
+            transition: background 0.2s ease;
+        }
+        
+        .table-modern tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+
+        
+        #loadingOverlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .spinner-custom {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .period-selector {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay">
+        <div class="text-center">
+            <div class="spinner-custom"></div>
+            <p class="text-white mt-3">Generando reporte PDF...</p>
+        </div>
+    </div>
+
+    <!-- Navbar Admin Unificado -->
+    <div th:replace="~{fragments/admin-navbar :: adminNavbar}"></div>
+
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="mb-2"><i class="bi bi-graph-up-arrow"></i> Dashboard de Analíticas</h1>
+                    <p class="mb-0 opacity-75">Visualiza el rendimiento de tu tienda en tiempo real</p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <button class="btn btn-export" onclick="exportToPDF()">
+                        <i class="bi bi-file-earmark-pdf"></i> Exportar Reporte PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="container-fluid" id="reportContent">
+        
+
+        
+        <!-- KPIs Principales -->
+        <div class="row mb-4">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon gradient-info text-white me-3">
+                            <i class="bi bi-calendar-day"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Ventas Hoy</small>
+                            <h4 class="mb-0 fw-bold">$<span th:text="${#numbers.formatDecimal(ventasHoy ?: 0, 1, 2)}">0.00</span></h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon gradient-success text-white me-3">
+                            <i class="bi bi-calendar-month"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Ventas Este Mes</small>
+                            <h4 class="mb-0 fw-bold">$<span th:text="${#numbers.formatDecimal(ventasMes ?: 0, 1, 2)}">0.00</span></h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon gradient-warning text-white me-3">
+                            <i class="bi bi-calendar-year"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Ventas Este Año</small>
+                            <h4 class="mb-0 fw-bold">$<span th:text="${#numbers.formatDecimal(ventasAnio ?: 0, 1, 2)}">0.00</span></h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon gradient-primary text-white me-3">
+                            <i class="bi bi-box-seam"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Total Productos</small>
+                            <h4 class="mb-0 fw-bold" th:text="${totalProductos ?: 0}">0</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráfico de Ventas por Hora del Día -->
+        <div class="row">
+            <div class="col-12 mb-4">
+                <div class="chart-card">
+                    <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Ventas por Hora del Día</h5>
+                                <small class="d-block mt-1 opacity-90">
+                                    <i class="bi bi-info-circle"></i> Distribución de ventas cada hora
+                                </small>
+                            </div>
+                            <span class="badge bg-white text-dark">USD</span>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="ventasHoraChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Gráficos Principales -->
+        <div class="row">
+            <!-- Gráfico de Líneas - Ventas Últimos 7 Días -->
+            <div class="col-lg-8 mb-4">
+                <div class="chart-card">
+                    <div class="card-header gradient-primary text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-graph-up"></i> Tendencia de Ventas por Día</h5>
+                            <span class="badge bg-white text-dark">USD</span>
+                        </div>
+                        <small class="d-block mt-1 opacity-90">
+                            <i class="bi bi-calendar-range"></i> Últimos 7 días con ventas diarias
+                        </small>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="ventasLineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico Circular - Ventas por Categoría -->
+            <div class="col-lg-4 mb-4">
+                <div class="chart-card">
+                    <div class="card-header gradient-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Ventas por Categoría</h5>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="ventasPieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Segunda Fila de Gráficos -->
+        <div class="row">
+            <!-- Gráfico de Barras - Top Productos -->
+            <div class="col-lg-6 mb-4">
+                <div class="chart-card">
+                    <div class="card-header gradient-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Top 5 Productos Más Vendidos</h5>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="topProductosChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico de Dona - Stock por Categoría -->
+            <div class="col-lg-6 mb-4">
+                <div class="chart-card">
+                    <div class="card-header gradient-warning text-white">
+                        <h5 class="mb-0"><i class="bi bi-boxes"></i> Inventario por Categoría</h5>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="stockDonutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráfico de Barras Horizontales - Comparación de Ventas -->
+        <div class="row">
+            <div class="col-12 mb-4">
+                <div class="chart-card">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0"><i class="bi bi-graph-down"></i> Análisis Comparativo de Ventas por Período</h5>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="comparativoChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Datos -->
+        <div class="row">
+            <div class="col-12 mb-4">
+                <div class="chart-card">
+                    <div class="card-header gradient-primary text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-table"></i> Resumen Detallado de Productos</h5>
+                        <button class="btn btn-light btn-sm" onclick="actualizarTablaProductos()" title="Actualizar datos">
+                            <i class="bi bi-arrow-clockwise"></i> Actualizar
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-modern table-hover" id="tablaProductos">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Producto</th>
+                                        <th>Marca</th>
+                                        <th>Categoría</th>
+                                        <th>Precio USD</th>
+                                        <th>Precio PEN</th>
+                                        <th>Stock</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="productosTableBody">
+                                    <tr th:each="producto : ${productos}">
+                                        <td th:text="${producto.id}">1</td>
+                                        <td th:text="${producto.nombre}">Nike Air Max</td>
+                                        <td th:text="${producto.marca}">Nike</td>
+                                        <td>
+                                            <span class="badge badge-custom bg-primary" th:text="${producto.categoria}">Deportiva</span>
+                                        </td>
+                                        <td>$<span th:text="${#numbers.formatDecimal(producto.precioUSD, 1, 2)}">99.99</span></td>
+                                        <td>S/<span th:text="${#numbers.formatDecimal(producto.precioPEN, 1, 2)}">369.63</span></td>
+                                        <td>
+                                            <span th:classappend="${producto.stock < 10} ? 'text-danger fw-bold' : ''" 
+                                                  th:text="${producto.stock}">50</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge" 
+                                                  th:classappend="${producto.stock > 20} ? 'bg-success' : (${producto.stock > 10} ? 'bg-warning' : 'bg-danger')"
+                                                  th:text="${producto.stock > 20} ? 'En Stock' : (${producto.stock > 10} ? 'Bajo Stock' : 'Crítico')">
+                                                En Stock
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <p class="mb-0">© 2025 The Sneaker Vault - Dashboard de Analíticas | Todos los derechos reservados</p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        // Datos del servidor
+        const ventasUltimos7Dias = /*[[${ventasUltimos7Dias}]]*/ [];
+        const ventasPorCategoria = /*[[${ventasPorCategoria}]]*/ [];
+        const ventasPorHora = /*[[${ventasPorHora}]]*/ [];
+        const productos = /*[[${productos}]]*/ [];
+        const ventasHoy = /*[[${ventasHoy}]]*/ 0;
+        const ventasMes = /*[[${ventasMes}]]*/ 0;
+        const ventasAnio = /*[[${ventasAnio}]]*/ 0;
+
+        // Colores profesionales
+        const colors = {
+            primary: ['#667eea', '#764ba2'],
+            success: ['#11998e', '#38ef7d'],
+            info: ['#3494e6', '#ec6ead'],
+            warning: ['#f093fb', '#f5576c'],
+            multi: ['#667eea', '#38ef7d', '#ec6ead', '#f5576c', '#3494e6', '#11998e', '#764ba2', '#f093fb']
+        };
+
+        // Configuración global de Chart.js
+        Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+        Chart.defaults.font.size = 12;
+        Chart.defaults.color = '#333';
+
+        // 1. Gráfico de Barras - Ventas por Hora del Día
+        const ctxHora = document.getElementById('ventasHoraChart').getContext('2d');
+        const horas = ventasPorHora.map(v => v.hora || '');
+        const totalesHora = ventasPorHora.map(v => v.total || 0);
+
+        new Chart(ctxHora, {
+            type: 'bar',
+            data: {
+                labels: horas,
+                datasets: [{
+                    label: 'Ventas por Hora (USD)',
+                    data: totalesHora,
+                    backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                    borderColor: '#667eea',
+                    borderWidth: 2,
+                    borderRadius: 6,
+                    hoverBackgroundColor: 'rgba(102, 126, 234, 0.9)',
+                    hoverBorderColor: '#667eea',
+                    hoverBorderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            font: { size: 13, weight: 'bold' },
+                            padding: 15,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        backgroundColor: 'rgba(0,0,0,0.85)',
+                        padding: 15,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        borderColor: '#667eea',
+                        borderWidth: 2,
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                return 'Hora: ' + tooltipItems[0].label;
+                            },
+                            label: function(context) {
+                                return 'Ventas: $' + context.parsed.y.toFixed(2) + ' USD';
+                            },
+                            afterLabel: function(context) {
+                                const total = totalesHora.reduce((a, b) => a + b, 0);
+                                if (total > 0) {
+                                    const porcentaje = (context.parsed.y / total * 100).toFixed(1);
+                                    return 'Representa: ' + porcentaje + '% del total del día';
+                                }
+                                return '';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Ventas (USD)',
+                            font: { size: 13, weight: 'bold' }
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toFixed(0);
+                            },
+                            font: { size: 12 }
+                        },
+                        grid: {
+                            color: 'rgba(0,0,0,0.06)',
+                            drawBorder: false
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Hora del Día',
+                            font: { size: 13, weight: 'bold' }
+                        },
+                        ticks: {
+                            font: { size: 10 },
+                            maxRotation: 45,
+                            minRotation: 45
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Gráfico de Líneas - Tendencia de Ventas Últimos 7 Días
+        const ctxLine = document.getElementById('ventasLineChart').getContext('2d');
+        const fechas = ventasUltimos7Dias.map(v => v.fecha || '');
+        const totales = ventasUltimos7Dias.map(v => v.total || 0);
+
+        // Crear gradiente para el área bajo la línea
+        const gradientFill = ctxLine.createLinearGradient(0, 0, 0, 400);
+        gradientFill.addColorStop(0, 'rgba(102, 126, 234, 0.3)');
+        gradientFill.addColorStop(0.5, 'rgba(102, 126, 234, 0.1)');
+        gradientFill.addColorStop(1, 'rgba(102, 126, 234, 0)');
+
+        new Chart(ctxLine, {
+            type: 'line',
+            data: {
+                labels: fechas,
+                datasets: [{
+                    label: 'Ventas del Día (USD)',
+                    data: totales,
+                    borderColor: '#667eea',
+                    backgroundColor: gradientFill,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4, // Curvatura suave de la línea
+                    pointRadius: 6,
+                    pointBackgroundColor: '#667eea',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 3,
+                    pointHoverRadius: 8,
+                    pointHoverBackgroundColor: '#667eea',
+                    pointHoverBorderColor: '#fff',
+                    pointHoverBorderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            font: { size: 13, weight: 'bold' },
+                            padding: 15,
+                            usePointStyle: true,
+                            pointStyle: 'circle'
+                        }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        backgroundColor: 'rgba(0,0,0,0.85)',
+                        padding: 15,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        borderColor: '#667eea',
+                        borderWidth: 2,
+                        displayColors: false,
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                return 'Fecha: ' + tooltipItems[0].label;
+                            },
+                            label: function(context) {
+                                return 'Ventas: $' + context.parsed.y.toFixed(2) + ' USD';
+                            },
+                            afterLabel: function(context) {
+                                // Calcular porcentaje vs día anterior
+                                if (context.dataIndex > 0) {
+                                    const actual = context.parsed.y;
+                                    const anterior = context.dataset.data[context.dataIndex - 1];
+                                    const cambio = anterior > 0 ? ((actual - anterior) / anterior * 100) : 0;
+                                    const signo = cambio >= 0 ? '+' : '';
+                                    return 'Cambio: ' + signo + cambio.toFixed(1) + '%';
+                                }
+                                return '';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Ventas (USD)',
+                            font: { size: 13, weight: 'bold' }
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toFixed(0);
+                            },
+                            font: { size: 12 }
+                        },
+                        grid: {
+                            color: 'rgba(0,0,0,0.06)',
+                            drawBorder: false
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Fecha',
+                            font: { size: 13, weight: 'bold' }
+                        },
+                        ticks: {
+                            font: { size: 11 },
+                            maxRotation: 45,
+                            minRotation: 45
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Gráfico Circular - Ventas por Categoría
+        const ctxPie = document.getElementById('ventasPieChart').getContext('2d');
+        const categorias = ventasPorCategoria.map(v => v.categoria || '');
+        const totalesCat = ventasPorCategoria.map(v => v.total || 0);
+
+        new Chart(ctxPie, {
+            type: 'pie',
+            data: {
+                labels: categorias,
+                datasets: [{
+                    data: totalesCat,
+                    backgroundColor: colors.multi,
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                const total = totalesCat.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 4. Gráfico de Barras - Top 5 Productos Más Vendidos
+        const ctxBar = document.getElementById('topProductosChart').getContext('2d');
+        
+        // Obtener productos más vendidos del API
+        fetch('/api/reportes/productos-mas-vendidos?limit=5')
+            .then(response => response.json())
+            .then(productosMasVendidos => {
+                const nombresTop5 = productosMasVendidos.map(p => p.nombre || 'Sin nombre');
+                const cantidadesVendidas = productosMasVendidos.map(p => p.cantidad || 0);
+                const ingresosGenerados = productosMasVendidos.map(p => p.ingresos || 0);
+
+                new Chart(ctxBar, {
+                    type: 'bar',
+                    data: {
+                        labels: nombresTop5,
+                        datasets: [{
+                            label: 'Unidades Vendidas',
+                            data: cantidadesVendidas,
+                            backgroundColor: colors.multi,
+                            borderWidth: 2,
+                            borderColor: '#fff',
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top',
+                                labels: {
+                                    font: { size: 12, weight: 'bold' },
+                                    padding: 10
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: 'rgba(0,0,0,0.85)',
+                                padding: 15,
+                                titleFont: { size: 13, weight: 'bold' },
+                                bodyFont: { size: 12 },
+                                callbacks: {
+                                    label: function(context) {
+                                        const idx = context.dataIndex;
+                                        const unidades = cantidadesVendidas[idx];
+                                        const ingresos = ingresosGenerados[idx];
+                                        return [
+                                            'Unidades vendidas: ' + unidades,
+                                            'Ingresos: $' + ingresos.toFixed(2) + ' USD'
+                                        ];
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Unidades Vendidas',
+                                    font: { size: 12, weight: 'bold' }
+                                },
+                                grid: {
+                                    color: 'rgba(0,0,0,0.05)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    font: { size: 10 },
+                                    maxRotation: 45,
+                                    minRotation: 45
+                                }
+                            }
+                        }
+                    }
+                });
+            })
+            .catch(error => {
+                console.error('Error al cargar productos más vendidos:', error);
+                // Mostrar gráfico vacío en caso de error
+                new Chart(ctxBar, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Sin datos'],
+                        datasets: [{
+                            label: 'Unidades Vendidas',
+                            data: [0],
+                            backgroundColor: ['#ddd']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true
+                    }
+                });
+            });
+
+        // 5. Gráfico de Dona - Stock por Categoría
+        const ctxDonut = document.getElementById('stockDonutChart').getContext('2d');
+        
+        // Agrupar stock por categoría
+        const stockPorCategoria = {};
+        productos.forEach(p => {
+            const cat = p.categoria || 'Sin categoría';
+            stockPorCategoria[cat] = (stockPorCategoria[cat] || 0) + (p.stock || 0);
+        });
+        
+        const categoriasStock = Object.keys(stockPorCategoria);
+        const stockValues = Object.values(stockPorCategoria);
+
+        new Chart(ctxDonut, {
+            type: 'doughnut',
+            data: {
+                labels: categoriasStock,
+                datasets: [{
+                    data: stockValues,
+                    backgroundColor: colors.multi,
+                    borderWidth: 3,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + ' unidades';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 6. Gráfico Comparativo de Barras Horizontales
+        const ctxComparativo = document.getElementById('comparativoChart').getContext('2d');
+
+        new Chart(ctxComparativo, {
+            type: 'bar',
+            data: {
+                labels: ['Hoy', 'Este Mes', 'Este Año'],
+                datasets: [{
+                    label: 'Ventas (USD)',
+                    data: [ventasHoy, ventasMes, ventasAnio],
+                    backgroundColor: [
+                        colors.info[0],
+                        colors.success[0],
+                        colors.warning[0]
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                return 'Ventas: $' + context.parsed.x.toFixed(2);
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toFixed(0);
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(0,0,0,0.05)'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+
+        
+        // Función para exportar a PDF
+        async function exportToPDF() {
+            const overlay = document.getElementById('loadingOverlay');
+            overlay.style.display = 'flex';
+
+            try {
+                // Esperar un momento para que los gráficos se rendericen completamente
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                // Configuración
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                let yPosition = 20;
+
+                // Título del reporte
+                pdf.setFontSize(22);
+                pdf.setTextColor(102, 126, 234);
+                pdf.text('The Sneaker Vault - Reporte de Analiticas', pageWidth / 2, yPosition, { align: 'center' });
+                
+                yPosition += 10;
+                pdf.setFontSize(10);
+                pdf.setTextColor(100);
+                const fecha = new Date().toLocaleDateString('es-ES', { 
+                    year: 'numeric', month: 'long', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+                pdf.text('Fecha: ' + fecha, pageWidth / 2, yPosition, { align: 'center' });
+                
+                yPosition += 15;
+
+                // KPIs
+                pdf.setFontSize(14);
+                pdf.setTextColor(0);
+                pdf.text('Indicadores Clave de Rendimiento', 15, yPosition);
+                yPosition += 8;
+                
+                pdf.setFontSize(10);
+                pdf.setTextColor(60, 60, 60);
+                pdf.text('Ventas Hoy: $' + (ventasHoy || 0).toFixed(2), 15, yPosition);
+                pdf.text('Ventas Este Mes: $' + (ventasMes || 0).toFixed(2), 75, yPosition);
+                pdf.text('Ventas Este Ano: $' + (ventasAnio || 0).toFixed(2), 140, yPosition);
+                yPosition += 6;
+                pdf.text('Total Productos: ' + (productos ? productos.length : 0), 15, yPosition);
+                
+                yPosition += 15;
+
+                // Capturar gráficos con verificación
+                const charts = [
+                    { id: 'ventasHoraChart', title: 'Ventas por Hora del Dia' },
+                    { id: 'ventasLineChart', title: 'Tendencia de Ventas (Ultimos 7 Dias)' },
+                    { id: 'ventasPieChart', title: 'Ventas por Categoria' },
+                    { id: 'topProductosChart', title: 'Top 5 Productos Mas Vendidos' },
+                    { id: 'stockDonutChart', title: 'Inventario por Categoria' }
+                ];
+
+                for (const chart of charts) {
+                    try {
+                        const canvas = document.getElementById(chart.id);
+                        if (!canvas) {
+                            console.warn('Canvas no encontrado:', chart.id);
+                            continue;
+                        }
+                        
+                        // Obtener imagen del canvas con mejor calidad
+                        const imgData = canvas.toDataURL('image/png', 1.0);
+                        
+                        if (yPosition > 220) {
+                            pdf.addPage();
+                            yPosition = 20;
+                        }
+                        
+                        pdf.setFontSize(12);
+                        pdf.setTextColor(0);
+                        pdf.text(chart.title, 15, yPosition);
+                        yPosition += 5;
+                        
+                        const imgWidth = 180;
+                        const imgHeight = 90;
+                        pdf.addImage(imgData, 'PNG', 15, yPosition, imgWidth, imgHeight);
+                        yPosition += imgHeight + 10;
+                    } catch (chartError) {
+                        console.error('Error capturando gráfico:', chart.id, chartError);
+                    }
+                }
+
+                // Tabla de productos (resumida)
+                if (productos && productos.length > 0) {
+                    if (yPosition > 200) {
+                        pdf.addPage();
+                        yPosition = 20;
+                    }
+                    
+                    pdf.setFontSize(14);
+                    pdf.setTextColor(0);
+                    pdf.text('Resumen de Productos (Top 15)', 15, yPosition);
+                    yPosition += 10;
+                    
+                    pdf.setFontSize(8);
+                    pdf.setTextColor(60, 60, 60);
+                    pdf.text('ID', 15, yPosition);
+                    pdf.text('Producto', 30, yPosition);
+                    pdf.text('Categoria', 105, yPosition);
+                    pdf.text('Precio USD', 145, yPosition);
+                    pdf.text('Stock', 175, yPosition);
+                    yPosition += 3;
+                    
+                    pdf.setDrawColor(200);
+                    pdf.line(15, yPosition, 195, yPosition);
+                    yPosition += 5;
+
+                    productos.slice(0, 15).forEach(p => {
+                        if (yPosition > 280) {
+                            pdf.addPage();
+                            yPosition = 20;
+                        }
+                        pdf.text(String(p.id || ''), 15, yPosition);
+                        pdf.text((p.nombre || '').substring(0, 35), 30, yPosition);
+                        pdf.text(p.categoria || '', 105, yPosition);
+                        pdf.text('$' + (p.precioUSD || 0).toFixed(2), 145, yPosition);
+                        pdf.text(String(p.stock || 0), 175, yPosition);
+                        yPosition += 5;
+                    });
+                }
+
+                // Footer en todas las páginas
+                const totalPages = pdf.internal.pages.length - 1;
+                for (let i = 1; i <= totalPages; i++) {
+                    pdf.setPage(i);
+                    pdf.setFontSize(8);
+                    pdf.setTextColor(150);
+                    pdf.text('The Sneaker Vault © 2025', 15, pageHeight - 10);
+                    pdf.text('Pagina ' + i + ' de ' + totalPages, pageWidth - 40, pageHeight - 10);
+                }
+
+                // Guardar PDF
+                pdf.save('Reporte_Analiticas_ZapaStyle_' + new Date().getTime() + '.pdf');
+                
+                // Notificar éxito
+                alert('✓ Reporte PDF generado exitosamente');
+
+            } catch (error) {
+                console.error('Error al generar PDF:', error);
+                alert('✗ Error al generar el reporte PDF. Detalles: ' + error.message);
+            } finally {
+                overlay.style.display = 'none';
+            }
+        }
+
+        // Función para actualizar la tabla de productos
+        async function actualizarTablaProductos() {
+            try {
+                const response = await fetch('/api/productos');
+                if (!response.ok) throw new Error('Error al cargar productos');
+                
+                const productosActualizados = await response.json();
+                const tbody = document.getElementById('productosTableBody');
+                
+                // Limpiar tabla
+                tbody.innerHTML = '';
+                
+                // Actualizar productos en la variable global
+                productos.length = 0;
+                productos.push(...productosActualizados);
+                
+                // Regenerar filas de la tabla
+                productosActualizados.forEach(producto => {
+                    const estadoBadge = producto.stock > 20 ? 
+                        '<span class="badge bg-success">En Stock</span>' : 
+                        producto.stock > 10 ? 
+                        '<span class="badge bg-warning">Bajo Stock</span>' : 
+                        '<span class="badge bg-danger">Crítico</span>';
+                    
+                    const stockClass = producto.stock < 10 ? 'text-danger fw-bold' : '';
+                    
+                    const row = `
+                        <tr>
+                            <td>${producto.id}</td>
+                            <td>${producto.nombre}</td>
+                            <td>${producto.marca}</td>
+                            <td><span class="badge badge-custom bg-primary">${producto.categoria}</span></td>
+                            <td>$${producto.precioUSD.toFixed(2)}</td>
+                            <td>S/${producto.precioPEN.toFixed(2)}</td>
+                            <td><span class="${stockClass}">${producto.stock}</span></td>
+                            <td>${estadoBadge}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                
+                // Mostrar mensaje de éxito temporal
+                const btn = event.target.closest('button');
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="bi bi-check-circle"></i> Actualizado';
+                btn.classList.add('btn-success');
+                btn.classList.remove('btn-light');
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('btn-success');
+                    btn.classList.add('btn-light');
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Error al actualizar tabla:', error);
+                alert('Error al actualizar la tabla de productos');
+            }
+        }
+
+        // Auto-actualizar cada 30 segundos
+        setInterval(actualizarTablaProductos, 30000);
+    </script>
+
+</body>
+</html>

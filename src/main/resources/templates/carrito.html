@@ -1,0 +1,403 @@
+﻿<!DOCTYPE html>
+<html lang="es" 
+      xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{cart.title}">Carrito - The Sneaker Vault</title>
+  <meta name="_csrf" th:content="${_csrf.token}"/>
+  <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+  
+  <!-- Bootstrap 5.3.2 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  
+  <!-- Animate.css -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  
+  <!-- Estilos personalizados -->
+  <link th:href="@{/css/style.css}" rel="stylesheet">
+  <link th:href="@{/css/estilos-mejorados.css}" rel="stylesheet">
+</head>
+<body class="bg-light has-footer" data-page="carrito">
+
+  <!-- Navbar Mejorado -->
+  <div th:replace="~{fragments/navbar-mejorado :: navbar}"></div>
+  
+  <main class="container py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h2 class="mb-0">
+          <i class="fas fa-shopping-cart"></i> <span th:text="#{cart.yourCart}">Tu Carrito</span>
+        </h2>
+      </div>
+      <span class="badge bg-warning text-dark fs-6" 
+            th:text="${carrito != null && #lists.size(carrito) == 1} ? '1 ítem' : (${carrito != null} ? ${#lists.size(carrito)} + ' ítems' : '0 ítems')">
+        0 ítems
+      </span>
+    </div>
+
+    <!-- Carrito vacío -->
+    <div th:if="${carrito == null || #lists.isEmpty(carrito)}" class="text-center py-5 empty-state">
+      <i class="fas fa-shopping-cart fa-4x text-muted mb-4"></i>
+      <h4 th:text="#{cart.empty}">Tu carrito está vacío</h4>
+      <p class="text-secondary mb-4" th:text="#{cart.emptyMessage}">
+        Explora nuestro catálogo y encuentra tu próximo par perfecto.
+      </p>
+      <a th:href="@{/productos}" class="btn btn-warning text-white btn-lg px-4">
+        <i class="fas fa-shopping-bag me-2"></i> <span th:text="#{cart.goToProducts}">Ir a productos</span>
+      </a>
+    </div>
+
+    <!-- Contenido del carrito -->
+    <div class="row g-4" th:unless="${carrito == null || #lists.isEmpty(carrito)}">
+      <!-- Lista de productos -->
+      <div class="col-lg-8">
+        <div class="d-flex flex-column gap-3">
+          <div th:each="p : ${carrito}" th:if="${p != null}" 
+               th:id="${'cart-item-' + (p.productoId != null ? p.productoId : 'unknown')}" 
+               class="card shadow-sm cart-item-card animate__animated animate__fadeInUp">
+            <div class="card-body">
+              <div class="row g-3 align-items-center">
+                <!-- Imagen -->
+                <div class="col-auto">
+                  <img th:if="${p.imagen != null}" 
+                       th:src="@{'/img/' + ${p.imagen}}" 
+                       th:alt="${p.nombre}" 
+                       class="cart-thumb rounded"
+                       style="width: 100px; height: 100px; object-fit: cover;"
+                       onerror="this.onerror=null; this.src='/img/logo.png';">
+                  <img th:if="${p.imagen == null}" 
+                       src="/img/logo.png" 
+                       th:alt="${p.nombre}" 
+                       class="cart-thumb rounded"
+                       style="width: 100px; height: 100px; object-fit: cover;">
+                </div>
+                
+                <!-- Información del producto -->
+                <div class="col">
+                  <h5 class="mb-1" th:text="${p.nombre != null ? p.nombre : 'Producto sin nombre'}">Producto</h5>
+                  <p class="text-muted small mb-2">
+                    <i class="fas fa-tag"></i> <span th:text="${p.marca != null ? p.marca : 'Marca Genérica'}">Marca</span>
+                    <span th:if="${p.talla != null}"> • Talla: <span th:text="${p.talla}">-</span></span>
+                  </p>
+                  
+                  <div class="d-flex align-items-center gap-4 flex-wrap">
+                    <!-- Precio unitario -->
+                    <div>
+                      <small class="text-muted d-block">Precio</small>
+                      <span class="fw-bold text-success">
+                        $<span th:text="${p.precioUSD != null ? #numbers.formatDecimal(p.precioUSD,1,2) : '0.00'}">0.00</span>
+                      </span>
+                    </div>
+                    
+                    <!-- Cantidad -->
+                    <div>
+                      <small class="text-muted d-block">Cantidad</small>
+                      <div class="input-group input-group-sm" style="width: 120px;">
+                        <button class="btn btn-outline-secondary" type="button" 
+                                th:onclick="|changeQty(${p.productoId != null ? p.productoId : 0}, -1)|">
+                          <i class="fas fa-minus"></i>
+                        </button>
+                        <input type="text" class="form-control text-center" 
+                               th:id="${'qty-' + (p.productoId != null ? p.productoId : 0)}" 
+                               th:value="${p.cantidad != null ? p.cantidad : 0}" 
+                               readonly />
+                        <button class="btn btn-outline-secondary" type="button" 
+                                th:onclick="|changeQty(${p.productoId != null ? p.productoId : 0}, 1)|">
+                          <i class="fas fa-plus"></i>
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <!-- Subtotal -->
+                    <div>
+                      <small class="text-muted d-block">Subtotal</small>
+                      <span class="fw-bold">
+                        $<span th:text="${p.totalUSD != null ? #numbers.formatDecimal(p.totalUSD,1,2) : '0.00'}">0.00</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Botón eliminar -->
+                <div class="col-auto">
+                  <button type="button" class="btn btn-outline-danger btn-sm" 
+                          th:onclick="|removeFromCart(${p.productoId != null ? p.productoId : 0})|"
+                          title="Eliminar del carrito">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen del carrito -->
+      <div class="col-lg-4">
+        <div class="position-sticky" style="top: 90px;">
+          
+          <!-- Card de Cupón -->
+          <div class="card shadow-sm mb-3">
+            <div class="card-body">
+              <h5 class="card-title mb-3">
+                <i class="fas fa-ticket-alt text-warning"></i> <span th:text="#{cart.haveCoupon}">¿Tienes un cupón?</span>
+              </h5>
+              
+              <form id="cuponForm" onsubmit="aplicarCupon(event)">
+                <div class="input-group mb-2">
+                  <input type="text" class="form-control" id="codigoCupon" 
+                         th:placeholder="#{cart.couponPlaceholder}"
+                         placeholder="Ingresa tu código"
+                         required>
+                  <button class="btn btn-warning text-white" type="submit">
+                    <i class="fas fa-check"></i> <span th:text="#{button.apply}">Aplicar</span>
+                  </button>
+                </div>
+              </form>
+              
+              <!-- Cupón aplicado -->
+              <div id="cuponAplicado" class="mt-3" style="display: none;">
+                <div class="alert alert-success mb-0">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <i class="fas fa-check-circle"></i>
+                      Cupón <strong id="cuponCodigo"></strong> aplicado
+                    </div>
+                    <button class="btn btn-sm btn-link text-danger p-0" 
+                            onclick="eliminarCupon()"
+                            title="Eliminar cupón">
+                      <i class="fas fa-times"></i>
+                    </button>
+                  </div>
+                  <small class="text-muted d-block mt-1" id="cuponDescripcion"></small>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Card de Resumen -->
+          <div class="card shadow-sm">
+            <div class="card-body">
+              <h5 class="card-title mb-3">
+                <i class="fas fa-receipt"></i> <span th:text="#{cart.summary}">Resumen de Compra</span>
+              </h5>
+              
+              <div class="d-flex justify-content-between mb-2">
+                <span th:text="#{cart.subtotal}">Subtotal:</span>
+                <span>$<span id="subtotal" th:text="${totalUSD != null ? #numbers.formatDecimal(totalUSD,1,2) : '0.00'}">0.00</span></span>
+              </div>
+              
+              <div class="d-flex justify-content-between mb-2 text-success" 
+                   id="descuentoRow" style="display: none !important;">
+                <span>
+                  <i class="fas fa-tag"></i> <span th:text="#{cart.discount}">Descuento:</span>
+                </span>
+                <span>-$<span id="descuento">0.00</span></span>
+              </div>
+              
+              <div class="d-flex justify-content-between mb-2">
+                <span th:text="#{cart.shipping}">Envío:</span>
+                <span id="envioDisplay">$<span id="envio">5.00</span></span>
+              </div>
+              
+              <hr>
+              
+              <div class="d-flex justify-content-between fw-bold fs-5 mb-3">
+                <span th:text="#{cart.total}">Total:</span>
+                <span class="text-success">$<span id="total" th:text="${totalUSD != null ? #numbers.formatDecimal(totalUSD,1,2) : '0.00'}">0.00</span></span>
+              </div>
+              
+              <div class="d-grid gap-2">
+                <a th:href="@{/carrito/checkout}" id="btnIrCheckout" class="btn btn-warning btn-lg text-white">
+                  <i class="fas fa-credit-card me-2"></i> <span th:text="#{cart.proceedToCheckout}">Proceder al pago</span>
+                </a>
+                <a th:href="@{/carrito/clear}" class="btn btn-outline-danger btn-sm">
+                  <i class="fas fa-trash"></i> <span th:text="#{cart.emptyCart}">Vaciar carrito</span>
+                </a>
+                <a th:href="@{/productos}" class="btn btn-outline-secondary btn-sm">
+                  <i class="fas fa-shopping-bag"></i> <span th:text="#{cart.continueShopping}">Seguir comprando</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+
+  <!-- Footer -->
+  <div th:replace="~{fragments/footer :: footer}"></div>
+
+  <!-- Bootstrap 5.3.2 Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <!-- SockJS y STOMP para WebSocket -->
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+  
+  <!-- Script mejorado con todas las funcionalidades -->
+  <script th:src="@{/js/app-mejorado.js}"></script>
+  
+  <script>
+    // Variables globales para cupón
+    let cuponAplicadoData = null;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+      // Aplicar tema y idioma
+      aplicarTemaGuardado();
+      aplicarIdiomaGuardado();
+      
+      // Cargar contadores
+      if (isUserAuthenticated()) {
+        conectarWebSocket();
+        cargarNotificaciones();
+        cargarContadorWishlist();
+      }
+      actualizarContadorCarrito();
+      
+      // Actualizar simulador de cuotas
+      updateSimuladorCuotas();
+      
+      // Actualizar total en el botón de pago
+      actualizarTotalPago();
+    });
+    
+    // Aplicar cupón
+    async function aplicarCupon(event) {
+      event.preventDefault();
+      
+      const codigo = document.getElementById('codigoCupon').value.trim();
+      if (!codigo) return;
+      
+      try {
+        const token = localStorage.getItem('authToken');
+        const response = await fetch('/api/cupones/validar', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': token ? `Bearer ${token}` : ''
+          },
+          body: JSON.stringify({ codigo: codigo })
+        });
+        
+        if (response.ok) {
+          const cupon = await response.json();
+          cuponAplicadoData = cupon;
+          
+          // Mostrar cupón aplicado
+          document.getElementById('cuponCodigo').textContent = cupon.codigo;
+          document.getElementById('cuponDescripcion').textContent = 
+            cupon.tipoDescuento === 'PORCENTAJE' 
+              ? `Descuento del ${cupon.descuento}%` 
+              : `Descuento de $${cupon.descuento}`;
+          document.getElementById('cuponAplicado').style.display = 'block';
+          document.getElementById('cuponForm').style.display = 'none';
+          
+          // Calcular y mostrar descuento
+          const subtotalElement = document.getElementById('subtotal');
+          const subtotal = parseFloat(subtotalElement.textContent);
+          let descuento = 0;
+          
+          if (cupon.tipoDescuento === 'PORCENTAJE') {
+            descuento = subtotal * (cupon.descuento / 100);
+          } else {
+            descuento = cupon.descuento;
+          }
+          
+          // Actualizar valores
+          document.getElementById('descuento').textContent = descuento.toFixed(2);
+          document.getElementById('descuentoRow').style.display = 'flex';
+          
+          const envio = parseFloat(document.getElementById('envio').textContent);
+          const total = subtotal - descuento + envio;
+          document.getElementById('total').textContent = total.toFixed(2);
+          
+          // Guardar código para enviar con el formulario
+          document.getElementById('cuponCodigoHidden').value = cupon.codigo;
+          
+          mostrarToast('¡Cupón aplicado correctamente!', 'success');
+          actualizarTotalPago();
+        } else {
+          const error = await response.json();
+          mostrarToast(error.message || 'Cupón inválido o expirado', 'danger');
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        mostrarToast('Error al aplicar el cupón', 'danger');
+      }
+    }
+    
+    // Eliminar cupón
+    function eliminarCupon() {
+      cuponAplicadoData = null;
+      
+      // Ocultar cupón aplicado
+      document.getElementById('cuponAplicado').style.display = 'none';
+      document.getElementById('cuponForm').style.display = 'block';
+      document.getElementById('codigoCupon').value = '';
+      document.getElementById('cuponCodigoHidden').value = '';
+      
+      // Recalcular total
+      document.getElementById('descuentoRow').style.display = 'none';
+      document.getElementById('descuento').textContent = '0.00';
+      
+      const subtotalElement = document.getElementById('subtotal');
+      const subtotal = parseFloat(subtotalElement.textContent);
+      const envio = parseFloat(document.getElementById('envio').textContent);
+      const total = subtotal + envio;
+      document.getElementById('total').textContent = total.toFixed(2);
+      
+      mostrarToast('Cupón eliminado', 'info');
+      actualizarTotalPago();
+    }
+    
+    // Actualizar simulador de cuotas
+    function updateSimuladorCuotas() {
+      const pagoForm = document.getElementById('pagoForm');
+      const cuotasSelect = pagoForm?.querySelector('select[name="cuotas"]');
+      const simDiv = document.getElementById('simCuotas');
+      
+      cuotasSelect?.addEventListener('change', function() {
+        const total = parseFloat(document.getElementById('total')?.textContent || '0');
+        const cuotas = parseInt(this.value, 10);
+        
+        if (total > 0 && cuotas > 0) {
+          const montoPorCuota = (total / cuotas).toFixed(2);
+          simDiv.style.display = 'block';
+          simDiv.innerHTML = `<i class="fas fa-info-circle"></i> Pagarás ${cuotas} cuota(s) de $${montoPorCuota}`;
+        } else {
+          simDiv.style.display = 'none';
+        }
+      });
+      
+      // Trigger inicial
+      cuotasSelect?.dispatchEvent(new Event('change'));
+    }
+    
+    // Actualizar total en botón de pago
+    function actualizarTotalPago() {
+      const total = document.getElementById('total')?.textContent || '0.00';
+      const totalPagoElement = document.getElementById('totalPago');
+      if (totalPagoElement) {
+        totalPagoElement.textContent = total;
+      }
+    }
+    
+    // Validación del formulario
+    const pagoForm = document.getElementById('pagoForm');
+    pagoForm?.addEventListener('submit', function(e) {
+      if (!pagoForm.checkValidity()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      pagoForm.classList.add('was-validated');
+    });
+  </script>
+</body>
+</html>

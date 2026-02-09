@@ -1,0 +1,357 @@
+﻿<!DOCTYPE html>
+<html lang="es" th:lang="${#locale}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="_csrf" th:content="${_csrf.token}"/>
+  <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+  <title>The Sneaker Vault - Tu tienda de zapatillas premium</title>
+  
+  <!-- Funciones globales que deben cargarse primero -->
+  <script th:src="@{/js/global-functions.js}"></script>
+  
+  <!-- Bootstrap 5.3.2 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  
+  <!-- Animate.css -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  
+  <!-- Estilos personalizados -->
+  <link th:href="@{/css/style.css}" rel="stylesheet">
+  <link th:href="@{/css/estilos-mejorados.css}" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary-color: #ffc107;
+      --secondary-color: #212529;
+      --text-color: #333;
+      --bg-light: #f8f9fa;
+    }
+    
+    [data-theme="dark"] {
+      --primary-color: #ffc107;
+      --secondary-color: #fff;
+      --text-color: #e0e0e0;
+      --bg-light: #1a1a1a;
+    }
+    
+    body {
+      padding-bottom: 160px;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    
+    [data-theme="dark"] body {
+      background-color: #121212;
+      color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .card {
+      background-color: #1e1e1e;
+      color: #e0e0e0;
+      border-color: #333;
+    }
+    
+    [data-theme="dark"] .bg-light {
+      background-color: #1a1a1a !important;
+    }
+    
+    .hero-section {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 80px 0;
+      color: white;
+      margin-bottom: 3rem;
+    }
+    
+    .hero-title {
+      font-size: 3.5rem;
+      font-weight: 800;
+      margin-bottom: 1.5rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .hero-subtitle {
+      font-size: 1.3rem;
+      margin-bottom: 2rem;
+      opacity: 0.95;
+    }
+    
+    .category-card {
+      transition: all 0.3s ease;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .category-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.2);
+    }
+    
+    .category-card img {
+      height: 250px;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+    
+    .category-card:hover img {
+      transform: scale(1.1);
+    }
+    
+    .feature-icon {
+      font-size: 3rem;
+      color: var(--primary-color);
+      margin-bottom: 1rem;
+    }
+    
+    .cta-button {
+      padding: 15px 40px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: 50px;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .cta-button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 16px rgba(255,193,7,0.3);
+    }
+    
+    .stats-section {
+      background: var(--primary-color);
+      padding: 40px 0;
+      color: var(--secondary-color);
+      margin: 3rem 0;
+    }
+    
+    .stat-number {
+      font-size: 3rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+    
+    .stat-label {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body class="bg-light has-footer" data-page="home" data-theme="light">
+
+  <!-- Navbar Mejorado -->
+  <div th:replace="~{fragments/navbar-mejorado :: navbar}"></div>
+
+  <!-- Hero Section -->
+  <section class="hero-section text-center animate__animated animate__fadeIn">
+    <div class="container">
+      <h1 class="hero-title" th:text="#{home.hero.title}">Descubre Tu Estilo Perfecto</h1>
+      <p class="hero-subtitle" th:text="#{home.hero.subtitle}">Las mejores marcas de zapatillas al mejor precio</p>
+      <a th:href="@{/productos}" class="btn btn-warning btn-lg cta-button">
+        <span th:text="#{home.hero.cta}">Explorar Colección</span> <i class="fas fa-arrow-right ms-2"></i>
+      </a>
+    </div>
+  </section>
+
+  <!-- Alertas -->
+  <div class="container">
+    <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show animate__animated animate__shakeX" role="alert">
+      <i class="fas fa-exclamation-circle"></i> Credenciales inválidas
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${param.logout}" class="alert alert-success alert-dismissible fade show animate__animated animate__fadeInDown" role="alert">
+      <i class="fas fa-check-circle"></i> Sesión cerrada exitosamente
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  </div>
+
+  <main class="container">
+    
+    <!-- Estadísticas -->
+    <div class="stats-section rounded-4 mb-5">
+      <div class="container">
+        <div class="row text-center">
+          <div class="col-md-3 col-6 mb-3 mb-md-0">
+            <div class="stat-number">500+</div>
+            <div class="stat-label" th:text="#{nav.products}">Productos</div>
+          </div>
+          <div class="col-md-3 col-6 mb-3 mb-md-0">
+            <div class="stat-number">10K+</div>
+            <div class="stat-label" th:text="#{home.feature.customers}">Clientes Felices</div>
+          </div>
+          <div class="col-md-3 col-6">
+            <div class="stat-number">24/7</div>
+            <div class="stat-label" th:text="#{home.feature.support}">Soporte</div>
+          </div>
+          <div class="col-md-3 col-6">
+            <div class="stat-number">100%</div>
+            <div class="stat-label" th:text="#{home.feature.guaranteed}">Garantizado</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Categorías Destacadas -->
+    <h2 class="text-center fw-bold mb-5 animate__animated animate__fadeInUp">
+      <i class="fas fa-fire text-warning me-2"></i> <span th:text="#{home.categories.title}">Categorías Destacadas</span>
+    </h2>
+    <div class="row g-4 mb-5">
+      
+      <!-- Deportivas -->
+      <div class="col-lg-3 col-md-6 col-6 animate__animated animate__fadeInUp">
+        <a th:href="@{/productos(cat='deportiva')}" class="text-decoration-none">
+          <div class="card category-card h-100 border-0">
+            <img th:src="@{/img/deportivas/deportiva.jpg(v=${#dates.createNow().time})}" 
+                 class="card-img-top" 
+                 alt="Deportivas"
+                 style="height: 200px; object-fit: cover;">
+            <div class="card-body text-center">
+              <h5 class="card-title fw-bold text-warning" th:text="#{category.sports}">Deportivas</h5>
+              <p class="text-muted small mb-3" th:text="#{home.category.sports.desc}">Rendimiento máximo</p>
+              <span class="btn btn-sm btn-outline-warning" th:text="#{button.viewMore}">Ver Colección</span>
+            </div>
+          </div>
+        </a>
+      </div>
+      
+      <!-- Urbanas -->
+      <div class="col-lg-3 col-md-6 col-6 animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
+        <a th:href="@{/productos(cat='urbana')}" class="text-decoration-none">
+          <div class="card category-card h-100 border-0">
+            <img th:src="@{/img/urbanas/urbana.jpg(v=${#dates.createNow().time})}" 
+                 class="card-img-top" 
+                 alt="Urbanas"
+                 style="height: 200px; object-fit: cover;">
+            <div class="card-body text-center">
+              <h5 class="card-title fw-bold text-warning" th:text="#{category.urban}">Urbanas</h5>
+              <p class="text-muted small mb-3" th:text="#{home.category.urban.desc}">Estilo de calle</p>
+              <span class="btn btn-sm btn-outline-warning" th:text="#{button.viewMore}">Ver Colección</span>
+            </div>
+          </div>
+        </a>
+      </div>
+      
+      <!-- Casuales -->
+      <div class="col-lg-3 col-md-6 col-6 animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
+        <a th:href="@{/productos(cat='casual')}" class="text-decoration-none">
+          <div class="card category-card h-100 border-0">
+            <img th:src="@{/img/casuales/casual.jpg(v=${#dates.createNow().time})}" 
+                 class="card-img-top" 
+                 alt="Casuales"
+                 style="height: 200px; object-fit: cover;">
+            <div class="card-body text-center">
+              <h5 class="card-title fw-bold text-warning" th:text="#{category.casual}">Casuales</h5>
+              <p class="text-muted small mb-3" th:text="#{home.category.casual.desc}">Comodidad diaria</p>
+              <span class="btn btn-sm btn-outline-warning" th:text="#{button.viewMore}">Ver Colección</span>
+            </div>
+          </div>
+        </a>
+      </div>
+      
+      <!-- Niños -->
+      <div class="col-lg-3 col-md-6 col-6 animate__animated animate__fadeInUp" style="animation-delay: 0.3s">
+        <a th:href="@{/productos(cat='ninos')}" class="text-decoration-none">
+          <div class="card category-card h-100 border-0">
+            <img th:src="@{/img/ninos/ninos.jpg(v=${#dates.createNow().time})}" 
+                 class="card-img-top" 
+                 alt="Niños"
+                 style="height: 200px; object-fit: cover;">
+            <div class="card-body text-center">
+              <h5 class="card-title fw-bold text-warning" th:text="#{category.kids}">Niños</h5>
+              <p class="text-muted small mb-3" th:text="#{home.category.kids.desc}">Para los pequeños</p>
+              <span class="btn btn-sm btn-outline-warning" th:text="#{button.viewMore}">Ver Colección</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Características -->
+    <div class="row text-center mb-5 g-4">
+      <div class="col-md-4 animate__animated animate__fadeInUp">
+        <div class="feature-icon">
+          <i class="fas fa-shipping-fast"></i>
+        </div>
+        <h4 class="fw-bold mb-3" th:text="#{home.feature.shipping}">Envío Gratis</h4>
+        <p class="text-muted" th:text="#{home.feature.shippingDesc}">En compras superiores a $50</p>
+      </div>
+      <div class="col-md-4 animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
+        <div class="feature-icon">
+          <i class="fas fa-undo"></i>
+        </div>
+        <h4 class="fw-bold mb-3" th:text="#{home.feature.returns}">Devoluciones</h4>
+        <p class="text-muted" th:text="#{home.feature.returnsDesc}">30 días para cambios y devoluciones</p>
+      </div>
+      <div class="col-md-4 animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
+        <div class="feature-icon">
+          <i class="fas fa-shield-alt"></i>
+        </div>
+        <h4 class="fw-bold mb-3" th:text="#{home.feature.quality}">Garantía</h4>
+        <p class="text-muted">100% productos auténticos</p>
+      </div>
+    </div>
+
+    <!-- Oferta Exclusiva -->
+    <div class="card border-0 shadow-lg mb-5 overflow-hidden animate__animated animate__fadeInUp">
+      <div class="row g-0">
+        <div class="col-md-6">
+          <img th:src="@{/img/sale1.jpg}" class="img-fluid h-100" alt="Oferta" style="object-fit: cover;">
+        </div>
+        <div class="col-md-6 d-flex align-items-center">
+          <div class="card-body p-5">
+            <span class="badge bg-danger mb-3 px-3 py-2" th:text="#{home.offer.limited}">¡OFERTA LIMITADA!</span>
+            <h3 class="card-title fw-bold mb-3">SpeedRun Pro</h3>
+            <p class="text-muted mb-3" th:text="#{home.offer.description}">Zapatillas de alto rendimiento para runners profesionales</p>
+            <div class="mb-4">
+              <span class="text-decoration-line-through text-muted fs-5">$69.99</span>
+              <span class="text-success fw-bold fs-2 ms-3">$49.99</span>
+            </div>
+            <button class="btn btn-warning btn-lg px-4" data-bs-toggle="modal" data-bs-target="#ofertaModal">
+              <i class="fas fa-tag me-2"></i> <span th:text="#{home.offer.viewOffer}">Ver Oferta</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <div th:replace="~{fragments/footer :: footer}"></div>
+
+  <!-- Bootstrap 5 JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <!-- SockJS y STOMP para WebSocket -->
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+  
+  <!-- Script mejorado -->
+  <script th:src="@{/js/app-mejorado.js}"></script>
+  
+  <!-- Lazy Loading Optimizado -->
+  <script th:src="@{/js/lazy-loading.js}" defer></script>
+  
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Aplicar tema guardado
+      if (typeof aplicarTemaGuardado === 'function') aplicarTemaGuardado();
+      
+      // Aplicar idioma guardado
+      if (typeof aplicarIdiomaGuardado === 'function') aplicarIdiomaGuardado();
+      
+      // Conectar WebSocket si está autenticado
+      if (typeof isUserAuthenticated === 'function' && isUserAuthenticated()) {
+        if (typeof conectarWebSocket === 'function') conectarWebSocket();
+        if (typeof cargarNotificaciones === 'function') cargarNotificaciones();
+        if (typeof cargarContadorWishlist === 'function') cargarContadorWishlist();
+      }
+      
+      // Cargar contador del carrito
+      if (typeof actualizarContadorCarrito === 'function') actualizarContadorCarrito();
+    });
+  </script>
+</body>
+</html>

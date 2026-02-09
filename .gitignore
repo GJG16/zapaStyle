@@ -1,0 +1,88 @@
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+.env
+*.iml
+*.iws
+*.ipr
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+.mvn/timing.properties
+
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+gradle-app.setting
+!gradle-wrapper.jar
+
+# Java
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+!target/zapastyle-*.jar
+
+# Local configuration
+src/main/resources/application.properties.local
+src/main/resources/application-local.properties
+src/main/resources/application-*.local.properties
+*.properties.local
+*.log*
+
+# Test results
+test-results/
+junit-results/
+
+# Coverage
+coverage/
+.coverage
+*.cover
+htmlcov/
+
+# Node (if using node modules)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+database.properties
+dump.sql
+
+# Upload folders
+src/main/resources/static/img/uploads/
+src/main/resources/static/uploads/
+uploads/
+
+# Misc
+.classpath
+.project
+.settings/
+.gradle
+build/
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+
+# Generated files
+generated/
+src/main/java/generated/

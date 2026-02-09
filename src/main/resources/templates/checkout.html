@@ -1,0 +1,348 @@
+﻿<!DOCTYPE html>
+<html lang="es" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title>Checkout - The Sneaker Vault</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <style>
+        .delivery-option {
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid #dee2e6;
+        }
+        .delivery-option:hover {
+            border-color: #ffc107;
+            transform: translateY(-2px);
+        }
+        .delivery-option.active {
+            border-color: #ffc107;
+            background-color: #fff8e1;
+        }
+        .payment-method {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .payment-method:hover {
+            background-color: #f8f9fa;
+        }
+        .payment-method.active {
+            background-color: #fff8e1;
+            border-color: #ffc107 !important;
+        }
+        #yapeQR {
+            max-width: 300px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="bg-light has-footer">
+
+    <div th:replace="~{fragments/navbar-mejorado :: navbar}"></div>
+
+    <main class="container my-5">
+        <h2 class="mb-4"><i class="fas fa-credit-card"></i> Finalizar Compra</h2>
+        
+        <div class="row">
+            <!-- Formulario -->
+            <div class="col-lg-8">
+                <form th:action="@{/carrito/checkout/process}" method="post" id="checkoutForm">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    
+                    <!-- 1. MÉTODO DE ENTREGA -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title mb-4">
+                                <i class="fas fa-truck text-warning"></i> 1. Método de Entrega
+                            </h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="delivery-option p-4 rounded text-center h-100" data-method="DELIVERY">
+                                        <i class="fas fa-shipping-fast fa-3x text-warning mb-3"></i>
+                                        <h5>Delivery</h5>
+                                        <p class="text-muted mb-0">Envío a tu domicilio</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="delivery-option p-4 rounded text-center h-100" data-method="PICKUP">
+                                        <i class="fas fa-store fa-3x text-warning mb-3"></i>
+                                        <h5>Recojo en Tienda</h5>
+                                        <p class="text-muted mb-0">Retira en nuestro local</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" name="deliveryMethod" id="deliveryMethod" required>
+                        </div>
+                    </div>
+
+                    <!-- 2. DATOS PERSONALES -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title mb-4">
+                                <i class="fas fa-user text-warning"></i> 2. Datos Personales
+                            </h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Nombre *</label>
+                                    <input type="text" class="form-control" name="nombre" required
+                                           th:value="${usuario != null ? usuario.nombre : ''}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Apellidos *</label>
+                                    <input type="text" class="form-control" name="apellidos" required
+                                           th:value="${usuario != null ? usuario.apellidos : ''}">
+                                </div>
+                                <div class="col-12" id="direccionContainer">
+                                    <label class="form-label">Dirección de Envío *</label>
+                                    <input type="text" class="form-control" name="direccion" id="direccion"
+                                           th:value="${usuario != null ? usuario.direccion : ''}">
+                                    <small class="form-text text-muted">Incluye calle, número, distrito, referencia</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. MÉTODO DE PAGO -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title mb-4">
+                                <i class="fas fa-wallet text-warning"></i> 3. Método de Pago
+                            </h5>
+                            
+                            <!-- Opciones de Pago -->
+                            <div class="list-group mb-3">
+                                <div class="list-group-item payment-method border" data-payment="CARD">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-credit-card fa-2x text-primary me-3"></i>
+                                        <div>
+                                            <h6 class="mb-0">Tarjeta de Crédito/Débito</h6>
+                                            <small class="text-muted">Visa, Mastercard, American Express</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="list-group-item payment-method border" data-payment="YAPE">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-mobile-alt fa-2x text-success me-3"></i>
+                                        <div>
+                                            <h6 class="mb-0">Yape</h6>
+                                            <small class="text-muted">Pago mediante código QR</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="list-group-item payment-method border" data-payment="CASH">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-money-bill fa-2x text-success me-3"></i>
+                                        <div>
+                                            <h6 class="mb-0">Efectivo</h6>
+                                            <small class="text-muted" id="cashDescription">Pago en efectivo</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" name="paymentMethod" id="paymentMethod" required>
+
+                            <!-- Detalles de Tarjeta -->
+                            <div id="cardDetails" style="display:none;" class="mt-4">
+                                <h6 class="mb-3">Datos de la Tarjeta</h6>
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label">Número de Tarjeta</label>
+                                        <input type="text" class="form-control" name="cardNumber" id="cardNumber"
+                                               placeholder="1234 5678 9012 3456" maxlength="19">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Mes</label>
+                                        <select class="form-select" name="cardMonth" id="cardMonth">
+                                            <option value="">Mes</option>
+                                            <option th:each="i : ${#numbers.sequence(1, 12)}" 
+                                                    th:value="${i}" th:text="${#numbers.formatInteger(i, 2)}">01</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Año</label>
+                                        <select class="form-select" name="cardYear" id="cardYear">
+                                            <option value="">Año</option>
+                                            <option th:each="i : ${#numbers.sequence(2025, 2035)}" 
+                                                    th:value="${i}" th:text="${i}">2025</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">CVV</label>
+                                        <input type="text" class="form-control" name="cvv" id="cvv"
+                                               placeholder="123" maxlength="4">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Cuotas</label>
+                                        <select class="form-select" name="cuotas" id="cuotas">
+                                            <option value="1">1 cuota - Sin interés</option>
+                                            <option value="3">3 cuotas - Sin interés</option>
+                                            <option value="6">6 cuotas - 5% interés</option>
+                                            <option value="12">12 cuotas - 10% interés</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Detalles de Yape -->
+                            <div id="yapeDetails" style="display:none;" class="mt-4">
+                                <div class="text-center mb-4">
+                                    <h6>Escanea el código QR para pagar</h6>
+                                    <img id="yapeQR" th:src="@{/img/yape-qr.png}" alt="QR Yape" class="img-fluid rounded border">
+                                    <p class="text-muted mt-2">Número: <strong>987 654 321</strong></p>
+                                </div>
+                                <div>
+                                    <label class="form-label">Número de Operación *</label>
+                                    <input type="text" class="form-control" name="yapeOperationNumber" id="yapeOperationNumber"
+                                           placeholder="Ej: 12345678">
+                                    <small class="form-text text-muted">Ingresa el número que aparece en tu comprobante de Yape</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botón Submit -->
+                    <button type="submit" class="btn btn-warning btn-lg w-100 text-white">
+                        <i class="fas fa-check-circle"></i> Confirmar Pedido
+                    </button>
+                </form>
+            </div>
+
+            <!-- Resumen -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm sticky-top" style="top: 100px;">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">Resumen del Pedido</h5>
+                        
+                        <div class="mb-3">
+                            <div th:each="item : ${items}" class="d-flex justify-content-between mb-2">
+                                <div>
+                                    <div th:text="${item.nombre}">Producto</div>
+                                    <small class="text-muted">x<span th:text="${item.cantidad}">1</span></small>
+                                </div>
+                                <div>$<span th:text="${#numbers.formatDecimal(item.totalUSD, 0, 2)}">0.00</span></div>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal:</span>
+                            <span>$<span th:text="${#numbers.formatDecimal(totalUSD, 0, 2)}">0.00</span></span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>IGV (18%):</span>
+                            <span>$<span th:text="${#numbers.formatDecimal(totalUSD * 0.18, 0, 2)}">0.00</span></span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Envío:</span>
+                            <span id="shippingCost">Gratis</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between fw-bold fs-5">
+                            <span>Total:</span>
+                            <span>$<span th:text="${#numbers.formatDecimal(totalUSD * 1.18, 0, 2)}">0.00</span></span>
+                        </div>
+                        <div class="text-muted small mt-1">
+                            (S/ <span th:text="${#numbers.formatDecimal(totalPEN * 1.18, 0, 2)}">0.00</span>)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/footer :: footer}"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 1. Selección de método de entrega
+        document.querySelectorAll('.delivery-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.delivery-option').forEach(o => o.classList.remove('active'));
+                this.classList.add('active');
+                const method = this.dataset.method;
+                document.getElementById('deliveryMethod').value = method;
+                
+                // Mostrar/ocultar dirección
+                const direccionContainer = document.getElementById('direccionContainer');
+                const direccionInput = document.getElementById('direccion');
+                const cashDesc = document.getElementById('cashDescription');
+                
+                if (method === 'DELIVERY') {
+                    direccionContainer.style.display = 'block';
+                    direccionInput.required = true;
+                    cashDesc.textContent = 'Pago contraentrega';
+                } else {
+                    direccionContainer.style.display = 'none';
+                    direccionInput.required = false;
+                    direccionInput.value = '';
+                    cashDesc.textContent = 'Pagar al recoger en tienda';
+                }
+            });
+        });
+
+        // 2. Selección de método de pago
+        document.querySelectorAll('.payment-method').forEach(method => {
+            method.addEventListener('click', function() {
+                document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('active'));
+                this.classList.add('active');
+                const payment = this.dataset.payment;
+                document.getElementById('paymentMethod').value = payment;
+                
+                // Mostrar/ocultar detalles
+                document.getElementById('cardDetails').style.display = 'none';
+                document.getElementById('yapeDetails').style.display = 'none';
+                
+                // Limpiar requerimientos
+                ['cardNumber', 'cardMonth', 'cardYear', 'cvv', 'yapeOperationNumber'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.required = false;
+                });
+                
+                if (payment === 'CARD') {
+                    document.getElementById('cardDetails').style.display = 'block';
+                    ['cardNumber', 'cardMonth', 'cardYear', 'cvv'].forEach(id => {
+                        document.getElementById(id).required = true;
+                    });
+                } else if (payment === 'YAPE') {
+                    document.getElementById('yapeDetails').style.display = 'block';
+                    document.getElementById('yapeOperationNumber').required = true;
+                }
+            });
+        });
+
+        // 3. Formato de tarjeta
+        const cardNumberInput = document.getElementById('cardNumber');
+        if (cardNumberInput) {
+            cardNumberInput.addEventListener('input', function(e) {
+                let value = e.target.value.replace(/\s/g, '');
+                let formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+                e.target.value = formattedValue;
+            });
+        }
+
+        // 4. Validación del formulario
+        document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+            const deliveryMethod = document.getElementById('deliveryMethod').value;
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            
+            if (!deliveryMethod) {
+                e.preventDefault();
+                alert('Por favor selecciona un método de entrega');
+                return false;
+            }
+            
+            if (!paymentMethod) {
+                e.preventDefault();
+                alert('Por favor selecciona un método de pago');
+                return false;
+            }
+        });
+    </script>
+</body>
+</html>

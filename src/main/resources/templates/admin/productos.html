@@ -1,0 +1,949 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="_csrf" th:content="${_csrf.token}"/>
+  <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+  <title>Gestión de Productos - Admin</title>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link th:href="@{/css/style.css}" rel="stylesheet">
+  
+  <style>
+    body {
+      background: #f8f9fa;
+    }
+    .admin-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 2rem 0;
+      margin-bottom: 2rem;
+    }
+    .product-img {
+      width: 60px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+    .badge-stock {
+      font-size: 0.85rem;
+      padding: 0.35rem 0.65rem;
+    }
+    .btn-action {
+      padding: 0.25rem 0.5rem;
+      font-size: 0.875rem;
+    }
+    .card {
+      border: none;
+      box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+    }
+    .table thead th {
+      background: #495057;
+      color: white;
+      font-weight: 600;
+      border: none;
+    }
+    .modal-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .form-label {
+      font-weight: 600;
+      color: #495057;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar Admin Unificado -->
+  <div th:replace="~{fragments/admin-navbar :: adminNavbar}"></div>
+
+  <!-- Header -->
+  <div class="admin-header">
+    <div class="container">
+      <h1 class="mb-0"><i class="bi bi-box-seam"></i> Gestión de Productos</h1>
+      <p class="mb-0 opacity-75">Administra el catálogo de productos de la tienda</p>
+    </div>
+  </div>
+
+  <!-- Contenido Principal -->
+  <div class="container mb-5">
+    
+    <!-- Botón Agregar -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h5 class="mb-0">Total de productos: <span class="badge bg-primary" id="totalProductos" th:text="${productos.size()}">0</span></h5>
+      </div>
+      <div>
+        <button class="btn btn-outline-primary me-2" onclick="actualizarTablaProductos()" title="Actualizar datos">
+          <i class="bi bi-arrow-clockwise"></i> Actualizar Stock
+        </button>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#agregarModal">
+          <i class="bi bi-plus-circle"></i> Agregar Producto
+        </button>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Categoría</label>
+            <select class="form-select" id="filtroCategoria">
+              <option value="">Todas</option>
+              <option value="DEPORTIVA">Deportiva</option>
+              <option value="CASUAL">Casual</option>
+              <option value="URBANA">Urbana</option>
+              <option value="NIÑOS">Niños</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Buscar</label>
+            <input type="text" class="form-control" id="buscarNombre" placeholder="Nombre o marca...">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Precio Min</label>
+            <input type="number" class="form-control" id="precioMin" placeholder="$0">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Precio Max</label>
+            <input type="number" class="form-control" id="precioMax" placeholder="$999">
+          </div>
+          <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-outline-secondary w-100" onclick="limpiarFiltros()">
+              <i class="bi bi-arrow-clockwise"></i> Limpiar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Productos -->
+    <div class="card">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th style="width: 80px;">Imagen</th>
+                <th>Nombre</th>
+                <th>Marca</th>
+                <th>Categoría</th>
+                <th style="width: 100px;">Precio</th>
+                <th style="width: 80px;">Stock</th>
+                <th style="width: 150px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="productosBody">
+              <tr th:each="p : ${productos}" class="producto-row"
+                  th:attr="data-categoria=${p.categoria}, data-precio=${p.precioUSD}, data-nombre=${p.nombre != null ? p.nombre.toLowerCase() : ''}, data-marca=${p.marca != null ? p.marca.toLowerCase() : ''}">
+                <td>
+                  <img th:src="@{'/img/' + ${p.imagen}}" class="product-img" th:alt="${p.nombre}">
+                </td>
+                <td>
+                  <strong th:text="${p.nombre}">Producto</strong>
+                </td>
+                <td th:text="${p.marca}">Marca</td>
+                <td>
+                  <span class="badge" 
+                        th:classappend="${p.categoria == 'DEPORTIVA' ? 'bg-primary' : (p.categoria == 'CASUAL' ? 'bg-info' : (p.categoria == 'URBANA' ? 'bg-warning text-dark' : 'bg-success'))}"
+                        th:text="${p.categoria}">Categoría</span>
+                </td>
+                <td>
+                  <strong class="text-success">$<span th:text="${#numbers.formatDecimal(p.precioUSD, 1, 2)}">0.00</span></strong>
+                </td>
+                <td>
+                  <span class="badge badge-stock"
+                        th:classappend="${p.stock > 10 ? 'bg-success' : (p.stock > 0 ? 'bg-warning text-dark' : 'bg-danger')}"
+                        th:text="${p.stock}">0</span>
+                </td>
+                <td>
+                  <button class="btn btn-primary btn-action me-1" 
+                          th:attr="data-id=${p.id}"
+                          onclick="editarProducto(this.getAttribute('data-id'))"
+                          title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button class="btn btn-info btn-action me-1" 
+                          th:attr="data-id=${p.id}, data-nombre=${p.nombre}"
+                          onclick="gestionarTallas(this.getAttribute('data-id'), this.getAttribute('data-nombre'))"
+                          title="Gestionar Tallas">
+                    <i class="bi bi-rulers"></i>
+                  </button>
+                  <button class="btn btn-danger btn-action" 
+                          th:attr="data-id=${p.id}, data-nombre=${p.nombre}"
+                          onclick="eliminarProducto(this.getAttribute('data-id'), this.getAttribute('data-nombre'))"
+                          title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal Agregar Producto -->
+  <div class="modal fade" id="agregarModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Agregar Nuevo Producto</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="formAgregar">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Nombre *</label>
+                <input type="text" class="form-control" name="nombre" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Marca *</label>
+                <input type="text" class="form-control" name="marca" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Categoría *</label>
+                <select class="form-select" name="categoria" required>
+                  <option value="">Seleccionar...</option>
+                  <option value="DEPORTIVA">Deportiva</option>
+                  <option value="CASUAL">Casual</option>
+                  <option value="URBANA">Urbana</option>
+                  <option value="NIÑOS">Niños</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Precio USD *</label>
+                <input type="number" class="form-control" name="precioUSD" step="0.01" min="0" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Stock General *</label>
+                <input type="number" class="form-control" name="stock" id="stockGeneral" min="0" value="0" required>
+                <small class="text-muted">Si el producto usa tallas, este será calculado automáticamente</small>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Imagen *</label>
+                <input type="file" class="form-control" id="nuevaImagen" name="imagen" accept="image/*" required onchange="previewNuevaImagen(event)">
+                <small class="text-muted">Selecciona una imagen desde tu computadora (máx. 10MB)</small>
+                <div class="mt-2">
+                  <img id="nuevaImagenPreview" src="" alt="Vista previa" class="img-thumbnail" style="max-height: 150px; display: none;">
+                </div>
+              </div>
+              
+              <!-- Sistema de Tallas -->
+              <div class="col-12">
+                <div class="card border-info">
+                  <div class="card-header bg-info text-white">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" id="usarTallas" onchange="toggleTallas()">
+                      <label class="form-check-label fw-bold" for="usarTallas">
+                        <i class="bi bi-rulers"></i> Este producto tiene tallas (36-45)
+                      </label>
+                    </div>
+                  </div>
+                  <div class="card-body" id="tallasContainer" style="display: none;">
+                    <p class="text-muted mb-3">
+                      <i class="bi bi-info-circle"></i> Configura el stock para cada talla. Deja en 0 las tallas que no estarán disponibles.
+                    </p>
+                    <div class="row g-2">
+                      <div class="col-md-2 col-4" id="talla36Container">
+                        <label class="form-label fw-bold">Talla 36</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="36" min="0" value="0">
+                      </div>
+                      <div class="col-md-2 col-4" id="talla37Container">
+                        <label class="form-label fw-bold">Talla 37</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="37" min="0" value="0">
+                      </div>
+                      <div class="col-md-2 col-4" id="talla38Container">
+                        <label class="form-label fw-bold">Talla 38</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="38" min="0" value="0">
+                      </div>
+                      <div class="col-md-2 col-4" id="talla39Container">
+                        <label class="form-label fw-bold">Talla 39</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="39" min="0" value="0">
+                      </div>
+                      <div class="col-md-2 col-4" id="talla40Container">
+                        <label class="form-label fw-bold">Talla 40</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="40" min="0" value="0">
+                      </div>
+                      <div class="col-md-2 col-4" id="talla41Container">
+                        <label class="form-label fw-bold">Talla 41</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="41" min="0" value="0">
+                      </div>
+                      <div class="col-md-2 col-4" id="talla42Container">
+                        <label class="form-label fw-bold">Talla 42</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="42" min="0" value="0">
+                      </div>
+                      <div class="col-md-2 col-4" id="talla43Container">
+                        <label class="form-label fw-bold">Talla 43</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="43" min="0" value="0">
+                      </div>
+                      <div class="col-md-2 col-4" id="talla44Container">
+                        <label class="form-label fw-bold">Talla 44</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="44" min="0" value="0">
+                      </div>
+                      <div class="col-md-2 col-4" id="talla45Container">
+                        <label class="form-label fw-bold">Talla 45</label>
+                        <input type="number" class="form-control form-control-sm talla-input" data-talla="45" min="0" value="0">
+                      </div>
+                    </div>
+                    <div class="mt-3">
+                      <button type="button" class="btn btn-sm btn-outline-primary" onclick="llenarTallasRapido()">
+                        <i class="bi bi-lightning-fill"></i> Llenar todas con stock de 10
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="limpiarTallas()">
+                        <i class="bi bi-x-circle"></i> Limpiar todo
+                      </button>
+                    </div>
+                    <div class="alert alert-success mt-3 mb-0" id="stockTotal" style="display: none;">
+                      <strong>Stock total calculado:</strong> <span id="totalStockValue">0</span> unidades
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="col-12">
+                <label class="form-label">Descripción</label>
+                <textarea class="form-control" name="descripcion" rows="3"></textarea>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" onclick="guardarNuevoProducto()">
+            <i class="bi bi-check-circle"></i> Guardar Producto
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Producto -->
+  <div class="modal fade" id="editarModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-pencil"></i> Editar Producto</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="formEditar">
+            <input type="hidden" id="editId">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Nombre *</label>
+                <input type="text" class="form-control" id="editNombre" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Marca *</label>
+                <input type="text" class="form-control" id="editMarca" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Categoría *</label>
+                <select class="form-select" id="editCategoria" required>
+                  <option value="DEPORTIVA">Deportiva</option>
+                  <option value="CASUAL">Casual</option>
+                  <option value="URBANA">Urbana</option>
+                  <option value="NIÑOS">Niños</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Precio USD *</label>
+                <input type="number" class="form-control" id="editPrecio" step="0.01" min="0" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Stock *</label>
+                <input type="number" class="form-control" id="editStock" min="0" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Imagen Actual</label>
+                <div class="mb-2">
+                  <img id="editImagenPreview" src="" alt="Imagen actual" class="img-thumbnail" style="max-height: 100px;">
+                </div>
+                <label class="form-label">Cambiar Imagen (opcional)</label>
+                <input type="file" class="form-control" id="editImagenFile" name="imagen" accept="image/*" onchange="previewEditImagen(event)">
+                <small class="text-muted">Deja vacío para mantener la imagen actual (máx. 10MB)</small>
+                <div class="mt-2">
+                  <img id="editImagenNuevaPreview" src="" alt="Nueva imagen" class="img-thumbnail" style="max-height: 100px; display: none;">
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Descripción</label>
+                <textarea class="form-control" id="editDescripcion" rows="3"></textarea>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="guardarEdicion()">
+            <i class="bi bi-check-circle"></i> Actualizar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Notificaciones -->
+  <div class="modal fade" id="notificationModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header" id="notifHeader">
+          <h5 class="modal-title" id="notifTitle">
+            <i id="notifIcon" class="bi"></i> <span id="notifTitleText"></span>
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p id="notifMessage" class="mb-0"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script th:inline="javascript">
+    const csrfToken = /*[[${_csrf.token}]]*/ '';
+    const csrfHeader = /*[[${_csrf.headerName}]]*/ '';
+
+    // Función para mostrar notificaciones en modal
+    function showNotification(title, message, type = 'success') {
+      const modal = new bootstrap.Modal(document.getElementById('notificationModal'));
+      const header = document.getElementById('notifHeader');
+      const icon = document.getElementById('notifIcon');
+      const titleText = document.getElementById('notifTitleText');
+      const messageEl = document.getElementById('notifMessage');
+      
+      // Configurar colores e iconos según el tipo
+      if (type === 'success') {
+        header.className = 'modal-header bg-success text-white';
+        icon.className = 'bi bi-check-circle-fill';
+        titleText.textContent = title || 'Éxito';
+      } else if (type === 'error') {
+        header.className = 'modal-header bg-danger text-white';
+        icon.className = 'bi bi-exclamation-triangle-fill';
+        titleText.textContent = title || 'Error';
+      } else if (type === 'warning') {
+        header.className = 'modal-header bg-warning text-white';
+        icon.className = 'bi bi-exclamation-circle-fill';
+        titleText.textContent = title || 'Advertencia';
+      } else if (type === 'info') {
+        header.className = 'modal-header bg-info text-white';
+        icon.className = 'bi bi-info-circle-fill';
+        titleText.textContent = title || 'Información';
+      }
+      
+      messageEl.textContent = message;
+      modal.show();
+      
+      // Auto-cerrar después de 3 segundos si es éxito
+      if (type === 'success') {
+        setTimeout(() => modal.hide(), 3000);
+      }
+    }
+
+    // Filtros en tiempo real
+    document.getElementById('filtroCategoria').addEventListener('change', aplicarFiltros);
+    document.getElementById('buscarNombre').addEventListener('input', aplicarFiltros);
+    document.getElementById('precioMin').addEventListener('input', aplicarFiltros);
+    document.getElementById('precioMax').addEventListener('input', aplicarFiltros);
+
+    function aplicarFiltros() {
+      const categoria = document.getElementById('filtroCategoria').value;
+      const buscar = document.getElementById('buscarNombre').value.toLowerCase();
+      const min = parseFloat(document.getElementById('precioMin').value) || 0;
+      const max = parseFloat(document.getElementById('precioMax').value) || Infinity;
+
+      document.querySelectorAll('.producto-row').forEach(row => {
+        const rowCategoria = row.getAttribute('data-categoria');
+        const rowPrecio = parseFloat(row.getAttribute('data-precio'));
+        const rowNombre = row.getAttribute('data-nombre');
+        const rowMarca = row.getAttribute('data-marca');
+
+        const matchCategoria = !categoria || rowCategoria === categoria;
+        const matchPrecio = rowPrecio >= min && rowPrecio <= max;
+        const matchBuscar = !buscar || rowNombre.includes(buscar) || rowMarca.includes(buscar);
+
+        row.style.display = (matchCategoria && matchPrecio && matchBuscar) ? '' : 'none';
+      });
+    }
+
+    function limpiarFiltros() {
+      document.getElementById('filtroCategoria').value = '';
+      document.getElementById('buscarNombre').value = '';
+      document.getElementById('precioMin').value = '';
+      document.getElementById('precioMax').value = '';
+      aplicarFiltros();
+    }
+    
+    // Sistema de tallas - Toggle
+    function toggleTallas() {
+      const checkbox = document.getElementById('usarTallas');
+      const container = document.getElementById('tallasContainer');
+      const stockGeneral = document.getElementById('stockGeneral');
+      
+      if (checkbox.checked) {
+        container.style.display = 'block';
+        stockGeneral.value = '0';
+        stockGeneral.readOnly = true;
+        calcularStockTotal();
+      } else {
+        container.style.display = 'none';
+        stockGeneral.readOnly = false;
+        document.getElementById('stockTotal').style.display = 'none';
+      }
+    }
+    
+    // Calcular stock total de tallas
+    function calcularStockTotal() {
+      const inputs = document.querySelectorAll('.talla-input');
+      let total = 0;
+      
+      inputs.forEach(input => {
+        const valor = parseInt(input.value) || 0;
+        total += valor;
+      });
+      
+      document.getElementById('totalStockValue').textContent = total;
+      document.getElementById('stockTotal').style.display = total > 0 ? 'block' : 'none';
+      document.getElementById('stockGeneral').value = total;
+      
+      return total;
+    }
+    
+    // Llenar todas las tallas con stock rápido
+    function llenarTallasRapido() {
+      const inputs = document.querySelectorAll('.talla-input');
+      inputs.forEach(input => {
+        input.value = '10';
+      });
+      calcularStockTotal();
+      showNotification('Tallas Configuradas', 'Todas las tallas tienen stock de 10 unidades', 'info');
+    }
+    
+    // Limpiar todas las tallas
+    function limpiarTallas() {
+      const inputs = document.querySelectorAll('.talla-input');
+      inputs.forEach(input => {
+        input.value = '0';
+      });
+      calcularStockTotal();
+    }
+    
+    // Listener para recalcular stock al cambiar tallas
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.talla-input').forEach(input => {
+        input.addEventListener('input', calcularStockTotal);
+      });
+    });
+
+    // Agregar producto
+    function guardarNuevoProducto() {
+      const form = document.getElementById('formAgregar');
+      const formData = new FormData(form);
+      
+      // Calcular precioPEN automáticamente
+      const precioUSD = formData.get('precioUSD');
+      formData.append('precioPEN', parseFloat(precioUSD) * 3.70);
+      
+      // Agregar información de tallas si está habilitado
+      const usarTallas = document.getElementById('usarTallas').checked;
+      formData.append('usarTallas', usarTallas);
+      
+      if (usarTallas) {
+        const tallasData = [];
+        document.querySelectorAll('.talla-input').forEach(input => {
+          const talla = input.getAttribute('data-talla');
+          const stock = parseInt(input.value) || 0;
+          if (stock > 0) {
+            tallasData.push({ talla: talla, stock: stock });
+          }
+        });
+        
+        if (tallasData.length === 0) {
+          showNotification('Advertencia', 'Debes configurar al menos una talla con stock mayor a 0', 'warning');
+          return;
+        }
+        
+        formData.append('tallasJson', JSON.stringify(tallasData));
+      }
+
+      fetch('/admin/productos/guardar', {
+        method: 'POST',
+        headers: {
+          [csrfHeader]: csrfToken
+        },
+        body: formData
+      })
+      .then(response => {
+        if (response.ok) {
+          showNotification('Producto Agregado', 'El producto se agregó exitosamente al catálogo', 'success');
+          setTimeout(() => location.reload(), 1500);
+        } else {
+          showNotification('Error', 'No se pudo agregar el producto. Intenta nuevamente.', 'error');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        showNotification('Error', 'Ocurrió un error al agregar el producto', 'error');
+      });
+    }
+
+    // Editar producto
+    function editarProducto(id) {
+      fetch(`/admin/productos/${id}`)
+        .then(response => response.json())
+        .then(producto => {
+          document.getElementById('editId').value = producto.id;
+          document.getElementById('editNombre').value = producto.nombre;
+          document.getElementById('editMarca').value = producto.marca;
+          document.getElementById('editCategoria').value = producto.categoria;
+          document.getElementById('editPrecio').value = producto.precioUSD;
+          document.getElementById('editStock').value = producto.stock;
+          document.getElementById('editDescripcion').value = producto.descripcion || '';
+          
+          // Mostrar imagen actual
+          const imgPreview = document.getElementById('editImagenPreview');
+          if (producto.imagen) {
+            imgPreview.src = '/img/' + producto.imagen;
+            imgPreview.style.display = 'block';
+          } else {
+            imgPreview.style.display = 'none';
+          }
+          
+          // Limpiar input de archivo
+          document.getElementById('editImagenFile').value = '';
+          
+          new bootstrap.Modal(document.getElementById('editarModal')).show();
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          showNotification('Error', 'No se pudo cargar la información del producto', 'error');
+        });
+    }
+
+    function guardarEdicion() {
+      const id = document.getElementById('editId').value;
+      const formData = new FormData();
+      
+      formData.append('nombre', document.getElementById('editNombre').value);
+      formData.append('marca', document.getElementById('editMarca').value);
+      formData.append('categoria', document.getElementById('editCategoria').value);
+      formData.append('precioUSD', document.getElementById('editPrecio').value);
+      formData.append('precioPEN', parseFloat(document.getElementById('editPrecio').value) * 3.70);
+      formData.append('stock', document.getElementById('editStock').value);
+      formData.append('descripcion', document.getElementById('editDescripcion').value);
+      
+      // Solo agregar imagen si se seleccionó una nueva
+      const imagenFile = document.getElementById('editImagenFile').files[0];
+      if (imagenFile) {
+        formData.append('imagen', imagenFile);
+      }
+
+      fetch(`/admin/productos/${id}/editar`, {
+        method: 'POST',
+        headers: {
+          [csrfHeader]: csrfToken
+        },
+        body: formData
+      })
+      .then(response => {
+        if (response.ok) {
+          showNotification('Producto Actualizado', 'Los cambios se guardaron exitosamente', 'success');
+          setTimeout(() => location.reload(), 1500);
+        } else {
+          showNotification('Error', 'No se pudo actualizar el producto. Intenta nuevamente.', 'error');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        showNotification('Error', 'Ocurrió un error al actualizar el producto', 'error');
+      });
+    }
+
+    // Eliminar producto
+    function eliminarProducto(id, nombre) {
+      if (!confirm(`¿Está seguro de eliminar el producto "${nombre}"?`)) {
+        return;
+      }
+
+      fetch(`/admin/productos/${id}/eliminar`, {
+        method: 'POST',
+        headers: {
+          [csrfHeader]: csrfToken
+        }
+      })
+      .then(response => {
+        if (response.ok) {
+          showNotification('Producto Eliminado', `El producto "${nombre}" fue eliminado exitosamente`, 'success');
+          setTimeout(() => location.reload(), 1500);
+        } else {
+          showNotification('Error', 'No se pudo eliminar el producto', 'error');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        showNotification('Error', 'Ocurrió un error al eliminar el producto', 'error');
+      });
+    }
+
+    // Vista previa de imagen en modal agregar
+    function previewNuevaImagen(event) {
+      const input = event.target;
+      const preview = document.getElementById('nuevaImagenPreview');
+      
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+          preview.src = e.target.result;
+          preview.style.display = 'block';
+        };
+        
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    // Vista previa de nueva imagen en modal editar
+    function previewEditImagen(event) {
+      const input = event.target;
+      const preview = document.getElementById('editImagenNuevaPreview');
+      
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+          preview.src = e.target.result;
+          preview.style.display = 'block';
+        };
+        
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+    
+    // Gestionar tallas
+    async function gestionarTallas(productoId, nombreProducto) {
+      try {
+        const response = await fetch(`/carrito/api/producto/${productoId}/tallas`);
+        if (!response.ok) throw new Error('Error al cargar tallas');
+        
+        const tallas = await response.json();
+        
+        let html = `
+          <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> <strong>${nombreProducto}</strong>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-bordered">
+              <thead class="table-dark">
+                <tr>
+                  <th>Talla</th>
+                  <th>Stock Actual</th>
+                  <th>Nuevo Stock</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+        
+        // Crear filas para tallas 36-45
+        for (let i = 36; i <= 45; i++) {
+          const talla = tallas.find(t => t.talla === i.toString());
+          const stockActual = talla ? talla.stock : 0;
+          const disponible = talla ? talla.disponible : false;
+          
+          html += `
+            <tr>
+              <td><strong>${i}</strong></td>
+              <td>
+                <span class="badge ${disponible ? 'bg-success' : 'bg-danger'}">${stockActual}</span>
+              </td>
+              <td>
+                <input type="number" class="form-control form-control-sm" 
+                       id="stock_${i}" value="${stockActual}" min="0" max="999">
+              </td>
+              <td>
+                <button class="btn btn-sm btn-primary" onclick="actualizarTalla(${productoId}, '${i}')">
+                  <i class="bi bi-check-circle"></i> Actualizar
+                </button>
+              </td>
+            </tr>
+          `;
+        }
+        
+        html += `
+              </tbody>
+            </table>
+          </div>
+          <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> Los cambios se aplicarán inmediatamente al actualizar cada talla.
+          </div>
+        `;
+        
+        // Crear modal dinámicamente
+        const modalHtml = `
+          <div class="modal fade" id="modalTallas" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+              <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                  <h5 class="modal-title"><i class="bi bi-rulers"></i> Gestionar Tallas</h5>
+                  <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  ${html}
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        // Remover modal anterior si existe
+        const oldModal = document.getElementById('modalTallas');
+        if (oldModal) oldModal.remove();
+        
+        // Agregar nuevo modal
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        
+        // Mostrar modal
+        const modal = new bootstrap.Modal(document.getElementById('modalTallas'));
+        modal.show();
+        
+      } catch (error) {
+        console.error('Error:', error);
+        showNotification('Error', 'No se pudieron cargar las tallas del producto', 'error');
+      }
+    }
+    
+    // Actualizar talla individual
+    async function actualizarTalla(productoId, talla) {
+      const nuevoStock = document.getElementById(`stock_${talla}`).value;
+      
+      try {
+        const response = await fetch(`/admin/productos/${productoId}/talla/${talla}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            [csrfHeader]: csrfToken
+          },
+          body: JSON.stringify({ stock: parseInt(nuevoStock) })
+        });
+        
+        if (response.ok) {
+          showNotification('Talla Actualizada', `Stock de talla ${talla} actualizado a ${nuevoStock}`, 'success');
+          // Recargar las tallas en el modal
+          setTimeout(() => {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalTallas'));
+            modal.hide();
+          }, 1500);
+        } else {
+          throw new Error('Error al actualizar');
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        showNotification('Error', 'No se pudo actualizar la talla', 'error');
+      }
+    }
+
+    // Función para actualizar la tabla de productos con stock actualizado
+    async function actualizarTablaProductos() {
+      try {
+        const response = await fetch('/api/productos');
+        if (!response.ok) throw new Error('Error al cargar productos');
+        
+        const productosActualizados = await response.json();
+        const tbody = document.getElementById('productosBody');
+        
+        // Limpiar tabla
+        tbody.innerHTML = '';
+        
+        // Regenerar filas de la tabla con datos actualizados
+        productosActualizados.forEach(producto => {
+          const categoriaClass = 
+            producto.categoria === 'DEPORTIVA' ? 'bg-primary' :
+            producto.categoria === 'CASUAL' ? 'bg-info' :
+            producto.categoria === 'URBANA' ? 'bg-warning text-dark' : 'bg-success';
+          
+          const stockClass = 
+            producto.stock > 10 ? 'bg-success' :
+            producto.stock > 0 ? 'bg-warning text-dark' : 'bg-danger';
+          
+          const row = `
+            <tr class="producto-row"
+                data-categoria="${producto.categoria}"
+                data-precio="${producto.precioUSD}"
+                data-nombre="${(producto.nombre || '').toLowerCase()}"
+                data-marca="${(producto.marca || '').toLowerCase()}">
+              <td>
+                <img src="/img/${producto.imagen}" class="product-img" alt="${producto.nombre}">
+              </td>
+              <td>
+                <strong>${producto.nombre}</strong>
+              </td>
+              <td>${producto.marca}</td>
+              <td>
+                <span class="badge ${categoriaClass}">${producto.categoria}</span>
+              </td>
+              <td>
+                <strong class="text-success">$${producto.precioUSD.toFixed(2)}</strong>
+              </td>
+              <td>
+                <span class="badge badge-stock ${stockClass}">${producto.stock}</span>
+              </td>
+              <td>
+                <button class="btn btn-primary btn-action me-1" 
+                        data-id="${producto.id}"
+                        onclick="editarProducto(this.getAttribute('data-id'))"
+                        title="Editar">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-info btn-action me-1" 
+                        data-id="${producto.id}"
+                        data-nombre="${producto.nombre}"
+                        onclick="gestionarTallas(this.getAttribute('data-id'), this.getAttribute('data-nombre'))"
+                        title="Gestionar Tallas">
+                  <i class="bi bi-rulers"></i>
+                </button>
+                <button class="btn btn-danger btn-action" 
+                        data-id="${producto.id}"
+                        data-nombre="${producto.nombre}"
+                        onclick="eliminarProducto(this.getAttribute('data-id'), this.getAttribute('data-nombre'))"
+                        title="Eliminar">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+          tbody.innerHTML += row;
+        });
+        
+        // Actualizar contador
+        document.getElementById('totalProductos').textContent = productosActualizados.length;
+        
+        // Mostrar notificación
+        showNotification('Actualizado', 'Stock de productos actualizado correctamente', 'success');
+        
+      } catch (error) {
+        console.error('Error al actualizar tabla:', error);
+        showNotification('Error', 'No se pudo actualizar la tabla de productos', 'error');
+      }
+    }
+
+    // Auto-actualizar cada 30 segundos
+    setInterval(actualizarTablaProductos, 30000);
+  </script>
+
+</body>
+</html>

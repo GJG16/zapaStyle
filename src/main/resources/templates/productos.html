@@ -1,0 +1,725 @@
+﻿<!DOCTYPE html>
+<html lang="es" th:lang="${#locale}"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="_csrf" th:content="${_csrf.token}"/>
+  <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+  <title>Productos - The Sneaker Vault</title>
+  
+  <!-- Funciones globales que deben cargarse primero -->
+  <script th:src="@{/js/global-functions.js}"></script>
+  
+  <!-- Bootstrap 5.3.2 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  
+  <!-- Animate.css -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  
+  <!-- Estilos personalizados -->
+  <link th:href="@{/css/style.css}" rel="stylesheet">
+  <link th:href="@{/css/estilos-mejorados.css}" rel="stylesheet">
+</head>
+<body class="bg-light has-footer" data-page="productos">
+
+
+  <!-- Navbar Mejorado -->
+  <div th:replace="~{fragments/navbar-mejorado :: navbar}"></div>
+
+  <main class="container mb-5">
+    <h2 class="text-center fw-bold text-dark mb-4 animate__animated animate__fadeInDown">
+      <i class="fas fa-shoe-prints"></i> Catálogo de Productos
+    </h2>
+    
+    <!-- Contador de productos -->
+    <div class="alert alert-info text-center mb-3" th:if="${!#lists.isEmpty(productos)}">
+      <i class="fas fa-box-open"></i> 
+      Mostrando <strong th:text="${#lists.size(productos)}">0</strong> productos disponibles
+      <span th:if="${categoriaActual != null}" class="ms-2">
+        (Categoría: <strong th:text="${categoriaActual}">Todas</strong>)
+      </span>
+    </div>
+
+    <!-- Barra de Filtros Mejorada -->
+    <div class="card filter-bar mb-4 animate__animated animate__fadeInUp">
+      <div class="card-body">
+        <div class="row g-3">
+          <!-- Búsqueda -->
+          <div class="col-md-4">
+            <label class="form-label fw-bold">
+              <i class="fas fa-search"></i> Buscar
+            </label>
+            <input type="text" id="searchProducts" class="form-control" 
+                   placeholder="Buscar productos...">
+          </div>
+          
+          <!-- Filtro por categoría -->
+          <div class="col-md-3">
+            <label class="form-label fw-bold">
+              <i class="fas fa-tag"></i> Categoría
+            </label>
+            <select id="categoryFilter" class="form-select">
+              <option value="">Todas las categorías</option>
+              <option value="DEPORTIVA">Deportivas</option>
+              <option value="CASUAL">Casuales</option>
+              <option value="URBANA">Urbanas</option>
+              <option value="NIÑOS">Niños</option>
+            </select>
+          </div>
+          
+          <!-- Filtro por precio -->
+          <div class="col-md-2">
+            <label class="form-label fw-bold">
+              <i class="fas fa-dollar-sign"></i> Precio mín.
+            </label>
+            <input type="number" id="minPrice" class="form-control" 
+                   placeholder="$0" min="0">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label fw-bold">&nbsp;</label>
+            <input type="number" id="maxPrice" class="form-control" 
+                   placeholder="$999" min="0">
+          </div>
+          
+          <div class="col-md-1">
+            <label class="form-label fw-bold">&nbsp;</label>
+            <button class="btn btn-warning w-100" onclick="aplicarFiltros()">
+              <i class="fas fa-filter"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Skeleton Loaders -->
+    <div class="row g-4 mb-4" id="skeleton-container">
+      <div class="col-md-3 col-6 skeleton-item" th:each="i : ${#numbers.sequence(1, 8)}">
+        <div class="skeleton skeleton-card" style="height: 350px;"></div>
+      </div>
+    </div>
+    
+    <!-- Contenedor de Productos (estructura unificada para filtrado) -->
+    <div class="row g-4 mb-4" id="productos-container">
+      <!-- Mensaje si no hay productos -->
+      <div th:if="${#lists.isEmpty(productos)}" class="col-12 text-center py-5">
+        <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+        <h4>No se encontraron productos</h4>
+        <p class="text-muted">Intenta con otros filtros</p>
+      </div>
+      
+      <!-- Productos dinámicos desde la base de datos -->
+      <div th:each="producto, iterStat : ${productos}" 
+           th:if="${producto.imagen != null and producto.imagen != ''}"
+           th:attr="data-category=${producto.categoria}, data-price=${producto.precioUSD}"
+           class="col-md-3 col-6 product-item animate__animated animate__fadeInUp" 
+           th:style="'animation-delay:' + ${iterStat.index * 0.1} + 's'">
+        <div class="card h-100 shadow-sm product-card" style="position: relative;">
+          <!-- Botón Wishlist -->
+          <button class="wishlist-btn" 
+                  th:attr="onclick='toggleWishlist(' + ${producto.id} + ')'"
+                  sec:authorize="isAuthenticated()" 
+                  title="Agregar a favoritos"
+                  style="position: absolute; top: 10px; right: 10px; background: white; border: none; 
+                         width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; 
+                         justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); z-index: 10; 
+                         transition: all 0.3s ease; cursor: pointer;">
+            <i class="far fa-heart" style="color: #ff6b6b; font-size: 1.1rem;"></i>
+          </button>
+          
+          <img data-src="@{/img/{img}(img=${producto.imagen != null ? producto.imagen : 'default.jpg'})}" 
+               th:data-src="@{/img/{img}(img=${producto.imagen != null ? producto.imagen : 'default.jpg'},v=${#dates.createNow().time})}"
+               src="/img/placeholder.svg"
+               class="card-img-top" 
+               th:alt="${producto.nombre}" 
+               style="height: 200px; object-fit: cover;"
+               loading="lazy"/>
+          <div class="card-body text-center">
+            <span class="badge bg-warning-subtle text-warning mb-2" 
+                  th:text="${producto.categoria}">Categoría</span>
+            <h5 class="card-title fw-bold" th:text="${producto.nombre}">Nombre</h5>
+            <p class="mb-1 text-muted" th:text="${producto.marca}">Marca</p>
+            <p class="fw-bold fs-5 text-success">
+              $<span class="precio-valor" th:text="${#numbers.formatDecimal(producto.precioUSD, 1, 2)}">0.00</span>
+            </p>
+            <p class="small text-muted mb-2" th:if="${producto.stock > 0}">
+              <i class="fas fa-box"></i> Stock: <span th:text="${producto.stock}">0</span>
+            </p>
+            <p class="small text-danger mb-2" th:if="${producto.stock == 0}">
+              <i class="fas fa-times-circle"></i> Sin stock
+            </p>
+            <button class="btn btn-warning text-white w-100" 
+                    th:onclick="'agregarAlCarrito(' + ${producto.id} + ')'"
+                    th:disabled="${producto.stock == 0}">
+              <i class="fas fa-cart-plus"></i> Agregar al carrito
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <!-- Toast para notificaciones -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="cartToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="toast-header">
+        <i class="bi bi-cart-check text-success me-2"></i>
+        <strong class="me-auto">Carrito</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+      <div class="toast-body">
+        Producto agregado al carrito
+      </div>
+    </div>
+    
+    <div id="errorToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="toast-header bg-danger text-white">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        <strong class="me-auto">Error</strong>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+      <div class="toast-body">
+        Error al agregar el producto
+      </div>
+    </div>
+  </div>
+
+  <!-- Offcanvas del carrito -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" aria-labelledby="cartOffcanvasLabel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="cartOffcanvasLabel">Tu Carrito</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      <div class="text-center">
+        <a th:href="@{/carrito}" class="btn btn-warning text-white">Ver Carrito</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Selección de Tallas -->
+  <div class="modal fade" id="tallaModal" tabindex="-1" aria-labelledby="tallaModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-warning text-white">
+          <h5 class="modal-title" id="tallaModalLabel">
+            <i class="fas fa-ruler"></i> Selecciona tu talla
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="modalProductoNombre" class="mb-3 text-center">
+            <h6 class="fw-bold"></h6>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-bold">Tallas disponibles:</label>
+            <div id="modalTallasContainer" class="d-flex flex-wrap gap-2 justify-content-center">
+              <!-- Tallas cargadas dinámicamente -->
+            </div>
+            <input type="hidden" id="modalTallaSeleccionada" value="">
+            <small class="text-muted d-block mt-2 text-center" id="modalMensajeTalla">
+              Por favor selecciona una talla
+            </small>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-bold">Cantidad:</label>
+            <div class="input-group" style="max-width: 200px; margin: 0 auto;">
+              <button class="btn btn-outline-secondary" type="button" onclick="cambiarCantidadModal(-1)">
+                <i class="fas fa-minus"></i>
+              </button>
+              <input type="number" class="form-control text-center" id="modalCantidad" value="1" min="1" max="10" readonly>
+              <button class="btn btn-outline-secondary" type="button" onclick="cambiarCantidadModal(1)">
+                <i class="fas fa-plus"></i>
+              </button>
+            </div>
+          </div>
+          
+          <div id="modalSinTallas" class="alert alert-info text-center" style="display: none;">
+            <i class="fas fa-info-circle"></i> Este producto no requiere selección de talla
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-warning text-white" onclick="confirmarAgregarCarrito()">
+            <i class="fas fa-cart-plus"></i> Agregar al Carrito
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal edición admin -->
+  <div class="modal fade" id="editProductoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Editar producto</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="editProductoForm">
+            <input type="hidden" id="ep_id" />
+            <div class="mb-3">
+              <label class="form-label small mb-1">Nombre</label>
+              <input type="text" id="ep_nombre" class="form-control form-control-sm" readonly />
+            </div>
+            <div class="row g-2">
+              <div class="col-4">
+                <label class="form-label small mb-1">USD</label>
+                <input type="number" step="0.01" min="0" id="ep_precioUSD" class="form-control form-control-sm" required />
+              </div>
+              <div class="col-4">
+                <label class="form-label small mb-1">PEN</label>
+                <input type="number" step="0.01" min="0" id="ep_precioPEN" class="form-control form-control-sm" required />
+              </div>
+              <div class="col-4">
+                <label class="form-label small mb-1">Stock</label>
+                <input type="number" min="0" id="ep_stock" class="form-control form-control-sm" required />
+              </div>
+            </div>
+          </form>
+          <div class="alert alert-danger py-1 px-2 small d-none" id="ep_error"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="ep_guardarBtn">Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/auth.js}"></script>
+  <script>
+    // Actualización de precios en tiempo real (polling cada 30 segundos)
+    function updatePrices() {
+      fetch('/api/productos/precios')
+        .then(response => response.json())
+        .then(precios => {
+          precios.forEach(producto => {
+            const precioElement = document.querySelector(`[data-producto-id="${producto.id}"] .precio-valor`);
+            if (precioElement && precioElement.textContent !== producto.precioUSD.toString()) {
+              precioElement.textContent = producto.precioUSD.toFixed(2);
+              precioElement.parentElement.classList.add('animate__animated', 'animate__pulse');
+              setTimeout(() => {
+                precioElement.parentElement.classList.remove('animate__animated', 'animate__pulse');
+              }, 1000);
+            }
+          });
+        })
+        .catch(error => console.log('No se pudieron actualizar los precios'));
+    }
+    
+    // Actualizar precios cada 30 segundos
+    setInterval(updatePrices, 30000);
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Mostrar/ocultar elementos según autenticación del servidor
+      const welcomeUser = document.getElementById('welcomeUser');
+      const logoutForm = document.getElementById('logoutForm');
+      const loginBtn = document.getElementById('loginBtn');
+      
+      const isAuthenticated = /*[[${#authorization.expression('isAuthenticated()')}]]*/ false;
+      
+      if (isAuthenticated) {
+        if (welcomeUser) welcomeUser.classList.remove('d-none');
+        if (logoutForm) logoutForm.classList.remove('d-none');
+        if (loginBtn) loginBtn.style.display = 'none';
+      } else {
+        if (welcomeUser) welcomeUser.classList.add('d-none');
+        if (logoutForm) logoutForm.classList.add('d-none');
+        if (loginBtn) loginBtn.style.display = 'inline-block';
+      }
+
+  // --- Lógica admin modal ---
+      const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+      const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+      const editModalEl = document.getElementById('editProductoModal');
+      const editModal = editModalEl ? new bootstrap.Modal(editModalEl) : null;
+      const form = document.getElementById('editProductoForm');
+      const errorBox = document.getElementById('ep_error');
+
+      if (!editModal) return; // No admin functionality for non-admin users
+
+      function openEdit(id) {
+        fetch(`/admin/productos/${id}`, {headers:{'Accept':'application/json'}})
+          .then(r => r.ok ? r.json(): Promise.reject(r.status))
+          .then(data => {
+            form.reset();
+            errorBox.classList.add('d-none');
+            document.getElementById('ep_id').value = data.id;
+            document.getElementById('ep_nombre').value = data.nombre;
+            document.getElementById('ep_precioUSD').value = data.precioUSD;
+            document.getElementById('ep_precioPEN').value = data.precioPEN;
+            document.getElementById('ep_stock').value = data.stock;
+            editModal.show();
+          })
+          .catch(_=>alert('No se pudo cargar el producto'));
+      }
+
+      function updateCard(prod) {
+        const card = document.querySelector(`[data-id="${prod.id}"]`)?.closest('.card');
+        if (!card) return;
+        card.querySelector('.card-title').textContent = prod.nombre;
+      }
+
+      window.openEdit = openEdit;
+    });
+  </script>
+
+    <!-- Mensaje cuando no hay productos -->
+    <div class="text-center py-5" id="noProductsMessage" style="display: none;">
+      <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+      <h4 class="text-muted">No se encontraron productos</h4>
+      <p class="text-muted">Intenta ajustar los filtros de búsqueda</p>
+    </div>
+    
+    <!-- Paginación -->
+    <nav aria-label="Paginación de productos" class="mt-4">
+      <ul class="pagination justify-content-center" id="pagination">
+        <!-- Generada dinámicamente por JavaScript -->
+      </ul>
+    </nav>
+  </main>
+
+  <!-- Footer -->
+  <div th:replace="~{fragments/footer :: footer}"></div>
+
+  <!-- Bootstrap 5.3.2 Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <!-- SockJS y STOMP para WebSocket -->
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+  
+  <!-- Script mejorado con todas las funcionalidades -->
+  <script th:src="@{/js/app-mejorado.js}"></script>
+  
+  <script>
+    // === SOBRESCRIBIR agregarAlCarrito PARA ABRIR MODAL DE TALLAS ===
+    // Esta función debe estar DESPUÉS de cargar app-mejorado.js para sobrescribir
+    let modalProductoId = null;
+    let modalTallaSeleccionada = null;
+    let modalProductoNombre = '';
+    
+    // Función que abre el modal para seleccionar talla
+    async function agregarAlCarrito(productoId) {
+      modalProductoId = productoId;
+      
+      // Obtener nombre del producto del botón clickeado
+      const productoCard = event.target.closest('.card');
+      modalProductoNombre = productoCard?.querySelector('.card-title')?.textContent || 'Producto';
+      document.querySelector('#modalProductoNombre h6').textContent = modalProductoNombre;
+      
+      // Cargar tallas disponibles
+      try {
+        const response = await fetch(`/carrito/api/producto/${productoId}/tallas`);
+        if (response.ok) {
+          const tallas = await response.json();
+          
+          if (tallas && tallas.length > 0) {
+            mostrarTallasEnModal(tallas);
+            document.getElementById('modalSinTallas').style.display = 'none';
+          } else {
+            document.getElementById('modalTallasContainer').innerHTML = '';
+            document.getElementById('modalSinTallas').style.display = 'block';
+            modalTallaSeleccionada = null;
+          }
+        } else {
+          document.getElementById('modalTallasContainer').innerHTML = '';
+          document.getElementById('modalSinTallas').style.display = 'block';
+          modalTallaSeleccionada = null;
+        }
+        
+        // Resetear cantidad
+        document.getElementById('modalCantidad').value = 1;
+        document.getElementById('modalCantidad').max = 10;
+        document.getElementById('modalMensajeTalla').textContent = 'Por favor selecciona una talla';
+        document.getElementById('modalMensajeTalla').className = 'text-muted d-block mt-2 text-center';
+        
+        // Abrir modal
+        const modal = new bootstrap.Modal(document.getElementById('tallaModal'));
+        modal.show();
+        
+      } catch (error) {
+        console.error('Error cargando tallas:', error);
+        await agregarAlCarritoDirecto(productoId, 1, null);
+      }
+    }
+    
+    function mostrarTallasEnModal(tallas) {
+      const container = document.getElementById('modalTallasContainer');
+      container.innerHTML = '';
+      modalTallaSeleccionada = null;
+      
+      tallas.forEach(talla => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-outline-secondary talla-btn';
+        btn.textContent = talla.talla;
+        btn.disabled = !talla.disponible;
+        btn.onclick = () => seleccionarTallaModal(talla.talla, talla.stock);
+        
+        if (!talla.disponible) {
+          btn.classList.add('text-muted');
+          btn.style.textDecoration = 'line-through';
+        }
+        
+        container.appendChild(btn);
+      });
+    }
+    
+    function seleccionarTallaModal(talla, stock) {
+      modalTallaSeleccionada = talla;
+      
+      document.querySelectorAll('#modalTallasContainer .talla-btn').forEach(btn => {
+        btn.classList.remove('active', 'btn-warning');
+        btn.classList.add('btn-outline-secondary');
+      });
+      
+      event.target.classList.remove('btn-outline-secondary');
+      event.target.classList.add('active', 'btn-warning');
+      
+      document.getElementById('modalMensajeTalla').textContent = `Talla ${talla} seleccionada (${stock} disponibles)`;
+      document.getElementById('modalMensajeTalla').className = 'text-success d-block mt-2 text-center';
+      
+      const cantidadInput = document.getElementById('modalCantidad');
+      cantidadInput.max = stock;
+      if (parseInt(cantidadInput.value) > stock) {
+        cantidadInput.value = stock;
+      }
+    }
+    
+    function cambiarCantidadModal(delta) {
+      const input = document.getElementById('modalCantidad');
+      const newValue = parseInt(input.value) + delta;
+      const maxValue = parseInt(input.max);
+      
+      if (newValue >= 1 && newValue <= maxValue) {
+        input.value = newValue;
+      }
+    }
+    
+    async function confirmarAgregarCarrito() {
+      const cantidad = parseInt(document.getElementById('modalCantidad').value);
+      const tallas = document.getElementById('modalTallasContainer').children;
+      
+      if (tallas.length > 0 && !modalTallaSeleccionada) {
+        showToast('Por favor selecciona una talla', 'error');
+        return;
+      }
+      
+      await agregarAlCarritoDirecto(modalProductoId, cantidad, modalTallaSeleccionada);
+      
+      const modal = bootstrap.Modal.getInstance(document.getElementById('tallaModal'));
+      modal.hide();
+    }
+    
+    async function agregarAlCarritoDirecto(productoId, cantidad, talla) {
+      try {
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || '';
+        let url = `/carrito/add/${productoId}?cantidad=${cantidad}`;
+        if (talla) {
+          url += `&talla=${encodeURIComponent(talla)}`;
+        }
+        
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          showToast(data.message || 'Producto agregado al carrito', 'success');
+          
+          if (typeof actualizarBadgeCarrito === 'function') {
+            await actualizarBadgeCarrito();
+          }
+        } else if (response.status === 401 || response.status === 403) {
+          showToast('Debes iniciar sesión para agregar productos al carrito', 'error');
+          setTimeout(() => window.location.href = '/login', 2000);
+        } else {
+          const error = await response.json();
+          showToast(error.message || 'Error al agregar al carrito', 'error');
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        showToast('Error de conexión', 'error');
+      }
+    }
+    
+    // Inicializar funcionalidades al cargar la página
+    document.addEventListener('DOMContentLoaded', function() {
+      // Aplicar tema y idioma guardados
+      aplicarTemaGuardado();
+      aplicarIdiomaGuardado();
+      
+      // Ocultar skeleton loaders después de cargar
+      setTimeout(() => {
+        document.getElementById('skeleton-container').style.display = 'none';
+        document.getElementById('productos-container').style.display = 'flex';
+      }, 500);
+      
+      // Cargar contadores
+      if (isUserAuthenticated()) {
+        conectarWebSocket();
+        cargarNotificaciones();
+        cargarContadorWishlist();
+        cargarEstadoWishlist();
+      }
+      actualizarContadorCarrito();
+    });
+    
+    // Función para aplicar filtros (usa data-attributes robustos)
+    function aplicarFiltros() {
+      const searchTerm = (document.getElementById('searchProducts')?.value || '').toLowerCase();
+      const category = document.getElementById('categoryFilter')?.value || '';
+      const minPrice = parseFloat(document.getElementById('minPrice')?.value) || 0;
+      const maxPrice = parseFloat(document.getElementById('maxPrice')?.value) || Infinity;
+
+      const productos = document.querySelectorAll('.product-item');
+      let visibleCount = 0;
+
+      productos.forEach(producto => {
+        const nombre = (producto.querySelector('.card-title')?.textContent || '').toLowerCase();
+        const prodCategory = producto.getAttribute('data-category') || '';
+        const precio = parseFloat(producto.getAttribute('data-price')) || 0;
+
+        const matchSearch = !searchTerm || nombre.includes(searchTerm);
+        const matchCategory = !category || prodCategory === category;
+        const matchPrice = precio >= minPrice && precio <= maxPrice;
+
+        if (matchSearch && matchCategory && matchPrice) {
+          producto.style.display = '';
+          visibleCount++;
+        } else {
+          producto.style.display = 'none';
+        }
+      });
+
+      // Mostrar mensaje si no hay resultados
+      const noMsg = document.getElementById('noProductsMessage');
+      if (noMsg) noMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+    
+    // Búsqueda con debounce
+    let searchTimeout;
+    document.getElementById('searchProducts')?.addEventListener('input', function() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(aplicarFiltros, 300);
+    });
+    
+    // Aplicar filtros al cambiar categoría y precio
+    document.getElementById('categoryFilter')?.addEventListener('change', aplicarFiltros);
+    document.getElementById('minPrice')?.addEventListener('input', aplicarFiltros);
+    document.getElementById('maxPrice')?.addEventListener('input', aplicarFiltros);
+    
+    // Función para mostrar notificaciones toast
+    function showToast(message, type = 'info') {
+      // Crear toast si no existe
+      let toastContainer = document.querySelector('.toast-container');
+      if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        document.body.appendChild(toastContainer);
+      }
+      
+      const toastId = 'toast-' + Date.now();
+      const bgColor = type === 'success' ? 'bg-success' : type === 'error' ? 'bg-danger' : 'bg-info';
+      const icon = type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle';
+      
+      const toastHTML = `
+        <div id="${toastId}" class="toast align-items-center text-white ${bgColor} border-0" role="alert">
+          <div class="d-flex">
+            <div class="toast-body">
+              <i class="fas ${icon} me-2"></i>${message}
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+          </div>
+        </div>
+      `;
+      
+      toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+      const toastElement = document.getElementById(toastId);
+      const toast = new bootstrap.Toast(toastElement, { delay: 3000 });
+      toast.show();
+      
+      // Remover del DOM después de ocultar
+      toastElement.addEventListener('hidden.bs.toast', () => toastElement.remove());
+    }
+    
+    // Función para toggle wishlist
+    async function toggleWishlist(productoId) {
+      try {
+        const btn = event.currentTarget;
+        const icon = btn.querySelector('i');
+        
+        // Verificar si ya está en wishlist
+        const isActive = icon.classList.contains('fas');
+        
+        if (isActive) {
+          // Remover de wishlist
+          const response = await fetch(`/api/wishlist/remove/${productoId}`, {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]')?.content || ''
+            }
+          });
+          
+          if (response.ok) {
+            icon.classList.remove('fas');
+            icon.classList.add('far');
+            btn.style.background = 'white';
+            showToast('Eliminado de favoritos', 'info');
+          }
+        } else {
+          // Agregar a wishlist
+          const response = await fetch(`/api/wishlist/add/${productoId}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]')?.content || ''
+            }
+          });
+          
+          if (response.ok) {
+            icon.classList.remove('far');
+            icon.classList.add('fas');
+            btn.style.background = '#fff3cd';
+            showToast('¡Agregado a favoritos!', 'success');
+          }
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        showToast('Error al actualizar favoritos', 'error');
+      }
+    }
+    
+    // Hover effect para botones wishlist
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.wishlist-btn').forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+          this.style.transform = 'scale(1.1)';
+          this.style.boxShadow = '0 4px 12px rgba(255, 107, 107, 0.3)';
+        });
+        btn.addEventListener('mouseleave', function() {
+          this.style.transform = 'scale(1)';
+          this.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+        });
+      });
+    });
+  </script>
+  
+  <!-- Lazy Loading Optimizado -->
+  <script th:src="@{/js/lazy-loading.js}" defer></script>
+</body>
+</html>

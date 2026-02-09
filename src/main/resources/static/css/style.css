@@ -1,0 +1,370 @@
+/* Estilos personalizados para el proyecto ZapaStyle */
+
+/* Estilo del encabezado */
+header {
+    background-color: #f8f9fa; /* Color de fondo claro */
+    padding: 20px;
+    text-align: center;
+}
+
+/* Estilo de la galería de categorías y productos */
+.galeria-categorias, .galeria-productos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 20px 0;
+}
+
+.categoria-card, .producto {
+    margin: 10px;
+    border: 1px solid #dee2e6; /* Borde gris claro */
+    border-radius: 5px;
+    overflow: hidden;
+    transition: transform 0.2s; /* Efecto de transición */
+}
+
+.categoria-card:hover, .producto:hover {
+    transform: scale(1.05); /* Efecto de zoom al pasar el mouse */
+}
+
+/* Estilo de las imágenes - OPTIMIZADO CON LAZY LOADING */
+.categoria-card img, .producto img {
+    width: 100%;
+    height: auto;
+}
+
+/* Lazy Loading: Placeholder mientras carga */
+img[data-src] {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Fade in cuando la imagen se carga */
+img.loaded {
+    animation: fadeIn 0.3s ease-in;
+}
+
+/* Estilos para selector de tallas */
+.talla-btn {
+    min-width: 50px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.talla-btn:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.talla-btn.active {
+    background-color: #ffc107 !important;
+    border-color: #ffc107 !important;
+    color: white !important;
+}
+
+.talla-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Estilo del pie de página */
+footer {
+    background-color: #343a40; /* Color de fondo oscuro */
+    color: white;
+    text-align: center;
+    padding: 10px 0;
+    position: relative;
+    bottom: 0;
+    width: 100%;
+}
+
+/* Estilo del formulario de contacto */
+form {
+    max-width: 600px;
+    margin: auto;
+}
+
+form label {
+    font-weight: bold;
+}
+
+form input, form textarea {
+    width: 100%;
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 1px solid #ced4da; /* Borde gris */
+    border-radius: 5px;
+}
+
+/* Estilo de los botones */
+input[type="submit"] {
+    background-color: #007bff; /* Color de fondo azul */
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+input[type="submit"]:hover {
+    background-color: #0056b3; /* Color de fondo azul más oscuro al pasar el mouse */
+}
+
+/* ==================== MODO OSCURO ==================== */
+body.dark-mode {
+    background-color: #1a1a1a !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .navbar,
+body.dark-mode .navbar-light,
+body.dark-mode nav.navbar,
+body[data-theme='dark'] .navbar,
+body[data-theme='dark'] nav.navbar,
+html.dark-mode .navbar,
+html.dark-mode nav.navbar,
+html[data-theme='dark'] .navbar,
+html[data-theme='dark'] nav.navbar {
+    background-color: #2d2d2d !important;
+    border-color: #444 !important;
+}
+
+body.dark-mode .navbar .nav-link,
+body.dark-mode .navbar-brand,
+body[data-theme='dark'] .navbar .nav-link,
+body[data-theme='dark'] .navbar-brand,
+html.dark-mode .navbar .nav-link,
+html.dark-mode .navbar-brand,
+html[data-theme='dark'] .navbar .nav-link,
+html[data-theme='dark'] .navbar-brand {
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .navbar .nav-link:hover,
+body[data-theme='dark'] .navbar .nav-link:hover,
+html.dark-mode .navbar .nav-link:hover,
+html[data-theme='dark'] .navbar .nav-link:hover {
+    color: #ffc107 !important;
+}
+
+body.dark-mode .card,
+body.dark-mode .producto,
+body.dark-mode .categoria-card {
+    background-color: #2d2d2d !important;
+    border-color: #444 !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .card-body,
+body.dark-mode .card-title,
+body.dark-mode .card-text {
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .modal-content {
+    background-color: #2d2d2d !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .modal-header,
+body.dark-mode .modal-footer {
+    border-color: #444 !important;
+}
+
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+    background-color: #1a1a1a !important;
+    border-color: #444 !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .form-control:focus,
+body.dark-mode .form-select:focus {
+    background-color: #1a1a1a !important;
+    border-color: #ffc107 !important;
+    color: #e0e0e0 !important;
+    box-shadow: 0 0 0 0.25rem rgba(255, 193, 7, 0.25) !important;
+}
+
+body.dark-mode .btn-outline-secondary,
+body.dark-mode .btn-outline-warning {
+    color: #ffc107 !important;
+    border-color: #ffc107 !important;
+}
+
+body.dark-mode .btn-outline-secondary:hover,
+body.dark-mode .btn-outline-warning:hover {
+    background-color: #ffc107 !important;
+    color: #1a1a1a !important;
+}
+
+body.dark-mode .dropdown-menu {
+    background-color: #2d2d2d !important;
+    border-color: #444 !important;
+}
+
+body.dark-mode .dropdown-item {
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .dropdown-item:hover {
+    background-color: #3d3d3d !important;
+    color: #ffc107 !important;
+}
+
+body.dark-mode footer {
+    background-color: #1a1a1a !important;
+    border-top: 1px solid #444 !important;
+}
+
+body.dark-mode .table {
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .table-striped > tbody > tr:nth-of-type(odd) {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+body.dark-mode .border,
+body.dark-mode .border-bottom,
+body.dark-mode .border-top {
+    border-color: #444 !important;
+}
+
+body.dark-mode .bg-light {
+    background-color: #2d2d2d !important;
+}
+
+body.dark-mode .bg-white {
+    background-color: #1a1a1a !important;
+}
+
+body.dark-mode .text-muted {
+    color: #999 !important;
+}
+
+body.dark-mode .offcanvas {
+    background-color: #2d2d2d !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .offcanvas-header,
+body.dark-mode .offcanvas-body {
+    border-color: #444 !important;
+}
+
+body.dark-mode .list-group-item {
+    background-color: #2d2d2d !important;
+    border-color: #444 !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode input[type="search"],
+body.dark-mode input[type="text"],
+body.dark-mode input[type="email"],
+body.dark-mode input[type="password"],
+body.dark-mode textarea {
+    background-color: #1a1a1a !important;
+    border-color: #444 !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder {
+    color: #777 !important;
+}
+
+body.dark-mode .alert {
+    background-color: #2d2d2d !important;
+    border-color: #444 !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode h5,
+body.dark-mode h6 {
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .text-dark {
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode p,
+body.dark-mode span,
+body.dark-mode label,
+body.dark-mode .form-label {
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode a:not(.btn) {
+    color: #ffc107 !important;
+}
+
+body.dark-mode a:not(.btn):hover {
+    color: #ffb300 !important;
+}
+
+body.dark-mode .shadow,
+body.dark-mode .shadow-sm {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dark-mode .container,
+body.dark-mode main {
+    background-color: transparent !important;
+}
+
+body.dark-mode .btn-warning {
+    background-color: #ffc107 !important;
+    border-color: #ffc107 !important;
+    color: #1a1a1a !important;
+}
+
+body.dark-mode .btn-warning:hover {
+    background-color: #ffb300 !important;
+    border-color: #ffb300 !important;
+}
+
+body.dark-mode .text-warning {
+    color: #ffc107 !important;
+}
+
+body.dark-mode .search-results-dropdown {
+    background-color: #2d2d2d !important;
+    border-color: #444 !important;
+}
+
+body.dark-mode .navbar-toggler {
+    border-color: #444 !important;
+}
+
+body.dark-mode .navbar-toggler-icon {
+    filter: invert(1);
+}
+
+/* Transición suave para el cambio de modo */
+body,
+.navbar,
+.card,
+.modal-content,
+.form-control,
+.dropdown-menu,
+.offcanvas,
+.btn {
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}

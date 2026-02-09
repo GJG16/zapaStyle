@@ -1,0 +1,242 @@
+﻿<!DOCTYPE html>
+<html lang="es" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title>Recibo - The Sneaker Vault</title>
+    
+    <!-- Funciones globales que deben cargarse primero -->
+    <script th:src="@{/js/global-functions.js}"></script>
+    
+    <!-- Bootstrap 5.3.2 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <!-- Estilos personalizados -->
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <link th:href="@{/css/estilos-mejorados.css}" rel="stylesheet">
+</head>
+<body class="bg-light has-footer">
+
+    <!-- Navbar -->
+    <div th:replace="~{fragments/navbar-mejorado :: navbar}"></div>
+
+    <main class="container mb-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow-sm">
+                    <div class="card-body p-5">
+                        <!-- Cabecera del Recibo -->
+                        <div class="text-center mb-5">
+                            <i class="bi bi-check-circle text-success display-1"></i>
+                            <h2 class="mt-3">¡Gracias por tu compra!</h2>
+                            <p class="text-muted">Tu pedido ha sido procesado exitosamente</p>
+                        </div>
+
+                        <!-- CÓDIGO DE RECOJO (solo para PICKUP) -->
+                        <div th:if="${pedido.deliveryMethod != null && pedido.deliveryMethod == 'PICKUP'}" 
+                             class="alert alert-warning border-3 border-warning mb-4">
+                            <div class="text-center">
+                                <i class="bi bi-shop fs-1 text-warning"></i>
+                                <h4 class="mt-3 mb-3">Tu Código de Recojo</h4>
+                                <div class="p-4 bg-white rounded shadow-sm mb-3">
+                                    <h1 class="display-3 fw-bold text-warning mb-0" 
+                                        th:text="${pedido.pickupCode}"
+                                        style="letter-spacing: 0.2em;">XXXX-YYYY</h1>
+                                </div>
+                                <p class="mb-2"><strong>Presenta este código en tienda para retirar tu pedido</strong></p>
+                                <p class="mb-0 small">Dirección: Jr. Las Flores 123, Lima - Lunes a Sábado 10am-8pm</p>
+                            </div>
+                        </div>
+
+                        <!-- Detalles del Pedido -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <h5>Detalles del Pedido</h5>
+                                <p class="mb-1">Número de Pedido: <strong th:text="${pedido.numero}">#12345</strong></p>
+                                <p class="mb-1">Fecha: <strong th:text="${#temporals.format(pedido.fecha, 'dd/MM/yyyy HH:mm')}">01/01/2025</strong></p>
+                                <p class="mb-1">Método de Entrega: 
+                                    <span class="badge bg-primary" th:if="${pedido.deliveryMethod == 'DELIVERY'}">Delivery</span>
+                                    <span class="badge bg-info" th:if="${pedido.deliveryMethod == 'PICKUP'}">Recojo en Tienda</span>
+                                </p>
+                                <p class="mb-0">Estado: 
+                                    <span class="badge" th:classappend="${
+                                        pedido.estado == 'PEDIDO_REALIZADO' ? 'bg-primary' : 
+                                        pedido.estado == 'ENVIANDO' ? 'bg-warning' : 
+                                        pedido.estado == 'LISTO_PARA_RECOGER' ? 'bg-info' : 
+                                        pedido.estado == 'ENTREGADO' ? 'bg-success' : 'bg-secondary'
+                                    }">
+                                        <span th:switch="${pedido.estado}">
+                                            <span th:case="'PEDIDO_REALIZADO'">Pedido Realizado</span>
+                                            <span th:case="'ENVIANDO'">En Camino</span>
+                                            <span th:case="'ENTREGADO'">Entregado</span>
+                                            <span th:case="'LISTO_PARA_RECOGER'">Listo para Recoger</span>
+                                            <span th:case="*" th:text="${pedido.estado}">Confirmado</span>
+                                        </span>
+                                    </span>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <h5>Información del Cliente</h5>
+                                <p class="mb-1" th:text="${pedido.cliente.nombre}">Nombre Cliente</p>
+                                <p class="mb-1" th:if="${pedido.deliveryMethod == 'DELIVERY'}" th:text="${pedido.direccionEnvio}">Dirección de envío</p>
+                                <p class="mb-1" th:if="${pedido.deliveryMethod == 'PICKUP'}"><em>Retiro en tienda</em></p>
+                                <p class="mb-0" th:text="${pedido.cliente.email}">Email</p>
+                            </div>
+                        </div>
+
+                        <!-- Productos -->
+                        <div class="table-responsive mb-4">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th class="text-center">Cantidad</th>
+                                        <th class="text-end">Precio Unit.</th>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="item : ${pedido.items}">
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img th:src="@{'/img/' + ${item.producto.imagen}}" 
+                                                     class="img-thumbnail me-2" style="width:50px">
+                                                <span th:text="${item.producto.nombre}">Producto</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-center" th:text="${item.cantidad}">1</td>
+                                        <td class="text-end">$<span th:text="${#numbers.formatDecimal(item.precioUnitarioUSD, 0, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                                        <td class="text-end">$<span th:text="${#numbers.formatDecimal(item.totalUSD, 0, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="3" class="text-end">Subtotal:</td>
+                                        <td class="text-end">$<span th:text="${#numbers.formatDecimal(pedido.subtotalUSD, 0, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3" class="text-end">IGV (18%):</td>
+                                        <td class="text-end">$<span th:text="${#numbers.formatDecimal(pedido.igvUSD, 0, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3" class="text-end"><strong>Total USD:</strong></td>
+                                        <td class="text-end"><strong>$<span th:text="${#numbers.formatDecimal(pedido.totalUSD, 0, 'COMMA', 2, 'POINT')}">0.00</span></strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3" class="text-end text-muted">Total PEN:</td>
+                                        <td class="text-end text-muted">S/<span th:text="${#numbers.formatDecimal(pedido.totalPEN, 0, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- Método de Pago -->
+                        <div class="card bg-light" th:if="${pago != null}">
+                            <div class="card-body">
+                                <h5>Detalles del Pago</h5>
+                                <div th:switch="${pago.paymentMethod != null ? pago.paymentMethod : 'CARD'}">
+                                    <!-- Tarjeta -->
+                                    <div th:case="'CARD'">
+                                        <p class="mb-1">Método: <strong><i class="bi bi-credit-card"></i> Tarjeta de Crédito/Débito</strong></p>
+                                        <p class="mb-1" th:if="${pago.numeroTarjeta != null}">
+                                            Número: <strong>**** **** **** <span th:text="${#strings.substring(pago.numeroTarjeta, 12, 16)}">1234</span></strong>
+                                        </p>
+                                        <p class="mb-0" th:if="${pago.cuotas != null && pago.cuotas > 1}">
+                                            Cuotas: <strong th:text="${pago.cuotas + ' cuotas de $' + #numbers.formatDecimal(pago.montoCuota, 0, 'COMMA', 2, 'POINT')}">
+                                                3 cuotas de $100.00
+                                            </strong>
+                                        </p>
+                                    </div>
+                                    <!-- Yape -->
+                                    <div th:case="'YAPE'">
+                                        <p class="mb-1">Método: <strong><i class="bi bi-phone"></i> Yape</strong></p>
+                                        <p class="mb-1" th:if="${pedido.yapeOperationNumber != null}">
+                                            Nº Operación: <strong th:text="${pedido.yapeOperationNumber}">12345678</strong>
+                                        </p>
+                                        <p class="mb-0">
+                                            Estado: 
+                                            <span class="badge bg-warning" th:if="${pedido.paymentStatus == 'PENDING'}">Pago Pendiente</span>
+                                            <span class="badge bg-success" th:if="${pedido.paymentStatus == 'PAID'}">Pagado</span>
+                                        </p>
+                                        <div class="alert alert-info mt-2 mb-0" th:if="${pedido.paymentStatus == 'PENDING'}">
+                                            <small>Tu pago está siendo verificado. Te notificaremos cuando sea confirmado.</small>
+                                        </div>
+                                    </div>
+                                    <!-- Efectivo -->
+                                    <div th:case="'CASH'">
+                                        <p class="mb-1">Método: <strong><i class="bi bi-cash"></i> Efectivo</strong></p>
+                                        <p class="mb-0" th:if="${pedido.deliveryMethod == 'DELIVERY'}">
+                                            <em>Pago contraentrega</em> - Ten el monto exacto listo al recibir tu pedido.
+                                        </p>
+                                        <p class="mb-0" th:if="${pedido.deliveryMethod == 'PICKUP'}">
+                                            <em>Pagar al recoger</em> - Realiza el pago al presentar tu código en tienda.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botones de Acción -->
+                        <div class="text-center mt-5">
+                            <a th:href="@{/pedidos}" class="btn btn-warning text-white me-2">
+                                <i class="bi bi-box"></i> Ver Mis Pedidos
+                            </a>
+                            <a th:href="@{/productos}" class="btn btn-outline-warning">
+                                <i class="bi bi-shop"></i> Seguir Comprando
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+
+    <!-- Bootstrap 5.3.2 Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Scripts personalizados -->
+    <script th:src="@{/js/auth.js}"></script>
+    <script th:src="@{/js/app-mejorado.js}"></script>
+    <script>
+        // Actualizar contador del carrito después de la compra
+        document.addEventListener('DOMContentLoaded', async function() {
+            console.log('🛒 Actualizando badge del carrito después de la compra...');
+            
+            // Método 1: Actualizar directamente
+            const cartBadge = document.getElementById('cartBadge');
+            if (cartBadge) {
+                cartBadge.textContent = '0';
+                cartBadge.style.display = 'none';
+                console.log('✅ Badge actualizado a 0');
+            }
+            
+            // Método 2: Llamar a la función global si existe
+            if (typeof actualizarBadgeCarrito === 'function') {
+                try {
+                    await actualizarBadgeCarrito();
+                    console.log('✅ Badge actualizado via API');
+                } catch (error) {
+                    console.log('⚠️ Error al actualizar badge:', error);
+                }
+            }
+            
+            // Método 3: Actualizar sessionStorage
+            sessionStorage.removeItem('cartItems');
+            sessionStorage.setItem('cartCount', '0');
+        });
+    </script>
+</body>
+</html>

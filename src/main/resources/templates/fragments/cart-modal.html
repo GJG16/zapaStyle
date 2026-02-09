@@ -1,0 +1,132 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Cart Modal Fragment</title>
+</head>
+<body>
+    <!-- Cart Modal -->
+    <div th:fragment="cart-modal" class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-cart"></i> Carrito de Compras
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div th:if="${session.cart == null or session.cart.empty}" class="text-center py-5">
+                        <i class="bi bi-cart-x display-1 text-muted"></i>
+                        <p class="lead mt-3">Tu carrito está vacío</p>
+                        <a th:href="@{/productos}" class="btn btn-warning">Ver productos</a>
+                    </div>
+
+                    <div th:if="${session.cart != null and !session.cart.empty}">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Precio USD</th>
+                                        <th>Precio PEN</th>
+                                        <th>Cantidad</th>
+                                        <th>Total USD</th>
+                                        <th>Total PEN</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="item : ${session.cart}">
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img th:src="@{'/img/' + ${item.imagen}}" class="img-thumbnail me-2" style="width:50px">
+                                                <span th:text="${item.nombre}">Producto</span>
+                                            </div>
+                                        </td>
+                                        <td>$<span th:text="${#numbers.formatDecimal(item.precioUSD, 1, 2)}">0.00</span></td>
+                                        <td>S/<span th:text="${#numbers.formatDecimal(item.precioPEN, 1, 2)}">0.00</span></td>
+                                        <td>
+                                            <div class="input-group input-group-sm" style="width:100px">
+                                                <button class="btn btn-outline-secondary" type="button" 
+                                                        th:onclick="'updateQuantity(' + ${item.productoId} + ', -1)'">-</button>
+                                                <input type="number" class="form-control text-center" 
+                                                       th:value="${item.cantidad}" min="1"
+                                                       th:onchange="'updateQuantity(' + ${item.productoId} + ', this.value)'">
+                                                <button class="btn btn-outline-secondary" type="button"
+                                                        th:onclick="'updateQuantity(' + ${item.productoId} + ', 1)'">+</button>
+                                            </div>
+                                        </td>
+                                        <td>$<span th:text="${#numbers.formatDecimal(item.totalUSD, 1, 2)}">0.00</span></td>
+                                        <td>S/<span th:text="${#numbers.formatDecimal(item.totalPEN, 1, 2)}">0.00</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-danger" type="button"
+                                                    th:onclick="'removeFromCart(' + ${item.productoId} + ')'">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr class="fw-bold">
+                                        <td colspan="4" class="text-end">Total:</td>
+                                        <td>$<span th:text="${#numbers.formatDecimal(session.cartTotalUSD, 1, 2)}">0.00</span></td>
+                                        <td>S/<span th:text="${#numbers.formatDecimal(session.cartTotalPEN, 1, 2)}">0.00</span></td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Seguir comprando</button>
+                    <button type="button" class="btn btn-warning" 
+                            th:if="${session.cart != null and !session.cart.empty}"
+                            onclick="processCheckout()">
+                        Procesar compra
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart JavaScript -->
+    <script th:fragment="cart-scripts" th:inline="javascript">
+        function updateQuantity(productoId, cantidad) {
+            fetch(`/carrito/update/${productoId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content
+                },
+                body: `cantidad=${cantidad}`
+            })
+            .then(response => {
+                if (response.ok) {
+                    location.reload();
+                }
+            });
+        }
+
+        function removeFromCart(productoId) {
+            fetch(`/carrito/remove/${productoId}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]').content
+                }
+            })
+            .then(response => {
+                if (response.ok) {
+                    location.reload();
+                }
+            });
+        }
+
+        function processCheckout() {
+            window.location.href = '/compra';
+        }
+    </script>
+</body>
+</html>

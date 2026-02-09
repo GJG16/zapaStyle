@@ -1,0 +1,468 @@
+﻿<!DOCTYPE html>
+<html lang="es" th:lang="${#locale}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="_csrf" th:content="${_csrf.token}"/>
+  <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+  <title th:text="#{offers.title}">Ofertas - The Sneaker Vault</title>
+  
+  <!-- Funciones globales que deben cargarse primero -->
+  <script th:src="@{/js/global-functions.js}"></script>
+  
+  <!-- Bootstrap 5.3.2 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  
+  <!-- Animate.css -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  
+  <!-- Estilos personalizados -->
+  <link th:href="@{/css/style.css}" rel="stylesheet">
+  <link th:href="@{/css/estilos-mejorados.css}" rel="stylesheet">
+  
+  <style>
+    .offer-card {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: translateY(0) scale(1);
+      position: relative;
+      overflow: hidden;
+    }
+    .offer-card:hover {
+      transform: translateY(-15px) scale(1.02);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+    .offer-badge {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      z-index: 10;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .wishlist-btn-offer {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      background: white;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+      z-index: 11;
+    }
+    .wishlist-btn-offer:hover {
+      transform: scale(1.1);
+      box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+    }
+    .wishlist-btn-offer.active i {
+      color: #ff6b6b;
+    }
+  </style>
+</head>
+
+<body class="bg-light has-footer" data-page="ofertas">
+
+  <!-- Modal Login/Register Unificado -->
+  <div th:replace="~{fragments/login-modal :: loginModal}"></div>
+
+  <!-- Navbar Mejorado -->
+  <div th:replace="~{fragments/navbar-mejorado :: navbar}"></div>
+
+  <main class="container mb-5">
+    <h2 class="text-center fw-bold text-dark mb-5 mt-4 animate__animated animate__fadeInDown"><i class="bi bi-tag"></i> Ofertas Especiales</h2>
+    <!-- Barra de Filtros -->
+    <div class="filter-bar animate__animated animate__fadeInUp mb-5" id="filterBar" style="padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); transition: background-color 0.3s, box-shadow 0.3s;">
+      <div class="row align-items-center">
+        <div class="col-md-6">
+          <h5 class="mb-3"><i class="bi bi-funnel"></i> <span th:text="#{filter.title}">Filtrar ofertas</span></h5>
+          <div class="d-flex flex-wrap">
+            <button class="btn btn-outline-warning filter-btn active" data-category="all" th:text="#{general.all}">Todas</button>
+            <button class="btn btn-outline-warning filter-btn" data-category="DEPORTIVA" th:text="#{category.sports}">Deportivas</button>
+            <button class="btn btn-outline-warning filter-btn" data-category="CASUAL" th:text="#{category.casual}">Casuales</button>
+            <button class="btn btn-outline-warning filter-btn" data-category="URBANA" th:text="#{category.urban}">Urbanas</button>
+            <button class="btn btn-outline-warning filter-btn" data-category="NIÑOS" th:text="#{category.kids}">Niños</button>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <h6 class="mb-2" th:text="#{filter.priceRange}">Rango de precio:</h6>
+          <div class="price-range">
+            <div class="row">
+              <div class="col-6">
+                <input type="number" class="form-control form-control-sm" id="minPrice" th:placeholder="#{filter.minPrice}" min="0">
+              </div>
+              <div class="col-6">
+                <input type="number" class="form-control form-control-sm" id="maxPrice" th:placeholder="#{filter.maxPrice}" min="0">
+              </div>
+            </div>
+            <button class="btn btn-warning btn-sm w-100 mt-2" onclick="applyPriceFilter()" th:text="#{general.apply}">Aplicar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row g-4 mb-5 mt-4" id="ofertas-container">
+      <!-- Productos dinámicos desde la base de datos -->
+      <div class="col-lg-4 col-md-6 col-12 offer-item animate__animated animate__fadeInUp" 
+           th:each="producto, iterStat : ${ofertas}" 
+           th:if="${producto.imagen != null and producto.imagen != ''}"
+           th:attr="data-category=${producto.categoria}, data-price=${producto.precioUSD}"
+           th:style="'animation-delay: ' + ${0.1 * (iterStat.index + 1)} + 's'">
+        <div class="card h-100 shadow-sm border-0 offer-card" style="border-radius:18px;overflow:hidden;background:#fff;position:relative">
+          <div class="offer-badge">¡OFERTA!</div>
+          <button class="wishlist-btn-offer" 
+                  th:attr="onclick='toggleWishlist(' + ${producto.id} + ')'" 
+                  sec:authorize="isAuthenticated()" 
+                  title="Agregar a favoritos">
+            <i class="far fa-heart"></i>
+          </button>
+          <img th:src="@{'/img/' + ${producto.imagen} + '?v=' + ${#dates.createNow().time}}" 
+               class="card-img-top" 
+               th:alt="${producto.nombre}" 
+               style="border-radius:0 0 18px 18px;object-fit:cover;height:220px">
+          <div class="card-body text-center">
+            <h5 class="card-title fw-bold text-warning mb-1" th:text="${producto.nombre}">Producto</h5>
+            <span class="badge bg-warning-subtle text-warning mb-2" 
+                  style="font-size:.8rem" 
+                  th:text="${producto.categoria}">Categoría</span>
+            <p class="card-text mb-1">
+              <span class="text-muted text-decoration-line-through" 
+                    th:text="'$' + ${#numbers.formatDecimal(producto.precioUSD * 1.3, 0, 2)}">$100.00</span> 
+              <strong class="text-success" th:text="'$' + ${#numbers.formatDecimal(producto.precioUSD, 0, 2)}">$70.00</strong>
+            </p>
+            <p class="card-text small mb-3" th:text="${#strings.abbreviate(producto.descripcion, 50)}">Descripción del producto.</p>
+            <div class="d-flex justify-content-center gap-2">
+              <a th:href="@{'/productos/' + ${producto.id}}" 
+                 class="btn btn-outline-warning btn-sm">
+                <i class="fas fa-info-circle me-1"></i><span th:text="#{product.details}">Detalles</span>
+              </a>
+              <button class="btn btn-warning text-white btn-sm" 
+                      th:onclick="'agregarAlCarrito(' + ${producto.id} + ')'"
+                      th:disabled="${producto.stock == 0}">
+                <i class="fas fa-cart-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Mensaje si no hay ofertas -->
+      <div class="col-12 text-center py-5" th:if="${#lists.isEmpty(ofertas)}">
+        <i class="fas fa-tag fa-3x text-muted mb-3"></i>
+        <h4 class="text-muted">No hay ofertas disponibles en este momento</h4>
+        <p class="text-muted">¡Vuelve pronto para ver nuevas promociones!</p>
+        <a th:href="@{/productos}" class="btn btn-warning text-white mt-3">
+          Ver Todos los Productos
+        </a>
+      </div>
+    </div>
+
+
+  </main>
+
+  <!-- Modal de Selección de Tallas -->
+  <div class="modal fade" id="tallaModal" tabindex="-1" aria-labelledby="tallaModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-warning text-white">
+          <h5 class="modal-title" id="tallaModalLabel">
+            <i class="fas fa-ruler"></i> Selecciona tu talla
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="modalProductoNombre" class="mb-3 text-center">
+            <h6 class="fw-bold"></h6>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-bold">Tallas disponibles:</label>
+            <div id="modalTallasContainer" class="d-flex flex-wrap gap-2 justify-content-center">
+              <!-- Tallas cargadas dinámicamente -->
+            </div>
+            <input type="hidden" id="modalTallaSeleccionada" value="">
+            <small class="text-muted d-block mt-2 text-center" id="modalMensajeTalla">
+              Por favor selecciona una talla
+            </small>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-bold">Cantidad:</label>
+            <div class="input-group" style="max-width: 200px; margin: 0 auto;">
+              <button class="btn btn-outline-secondary" type="button" onclick="cambiarCantidadModal(-1)">
+                <i class="fas fa-minus"></i>
+              </button>
+              <input type="number" class="form-control text-center" id="modalCantidad" value="1" min="1" max="10" readonly>
+              <button class="btn btn-outline-secondary" type="button" onclick="cambiarCantidadModal(1)">
+                <i class="fas fa-plus"></i>
+              </button>
+            </div>
+          </div>
+          
+          <div id="modalSinTallas" class="alert alert-info text-center" style="display: none;">
+            <i class="fas fa-info-circle"></i> Este producto no requiere selección de talla
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-warning text-white" onclick="confirmarAgregarCarrito()">
+            <i class="fas fa-cart-plus"></i> Agregar al Carrito
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div th:replace="~{fragments/footer :: footer}"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/auth.js}"></script>
+  <script th:src="@{/js/app-mejorado.js}"></script>
+  <script>
+    // === FUNCIONALIDAD DE MODAL DE TALLAS ===
+    let modalProductoId = null;
+    let modalTallaSeleccionada = null;
+    let modalProductoNombre = '';
+    
+    // Función modificada de agregarAlCarrito que abre el modal
+    async function agregarAlCarrito(productoId) {
+      modalProductoId = productoId;
+      
+      // Obtener nombre del producto
+      const productoCard = event.target.closest('.card');
+      modalProductoNombre = productoCard?.querySelector('.card-title')?.textContent || 'Producto';
+      document.querySelector('#modalProductoNombre h6').textContent = modalProductoNombre;
+      
+      // Cargar tallas disponibles
+      try {
+        const response = await fetch(`/carrito/api/producto/${productoId}/tallas`);
+        if (response.ok) {
+          const tallas = await response.json();
+          
+          if (tallas && tallas.length > 0) {
+            mostrarTallasEnModal(tallas);
+            document.getElementById('modalSinTallas').style.display = 'none';
+          } else {
+            document.getElementById('modalTallasContainer').innerHTML = '';
+            document.getElementById('modalSinTallas').style.display = 'block';
+            modalTallaSeleccionada = null;
+          }
+        } else {
+          document.getElementById('modalTallasContainer').innerHTML = '';
+          document.getElementById('modalSinTallas').style.display = 'block';
+          modalTallaSeleccionada = null;
+        }
+        
+        // Resetear cantidad
+        document.getElementById('modalCantidad').value = 1;
+        document.getElementById('modalCantidad').max = 10;
+        document.getElementById('modalMensajeTalla').textContent = 'Por favor selecciona una talla';
+        document.getElementById('modalMensajeTalla').className = 'text-muted d-block mt-2 text-center';
+        
+        // Abrir modal
+        const modal = new bootstrap.Modal(document.getElementById('tallaModal'));
+        modal.show();
+        
+      } catch (error) {
+        console.error('Error cargando tallas:', error);
+        await agregarAlCarritoDirecto(productoId, 1, null);
+      }
+    }
+    
+    function mostrarTallasEnModal(tallas) {
+      const container = document.getElementById('modalTallasContainer');
+      container.innerHTML = '';
+      modalTallaSeleccionada = null;
+      
+      tallas.forEach(talla => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-outline-secondary talla-btn';
+        btn.textContent = talla.talla;
+        btn.disabled = !talla.disponible;
+        btn.onclick = () => seleccionarTallaModal(talla.talla, talla.stock);
+        
+        if (!talla.disponible) {
+          btn.classList.add('text-muted');
+          btn.style.textDecoration = 'line-through';
+        }
+        
+        container.appendChild(btn);
+      });
+    }
+    
+    function seleccionarTallaModal(talla, stock) {
+      modalTallaSeleccionada = talla;
+      
+      document.querySelectorAll('#modalTallasContainer .talla-btn').forEach(btn => {
+        btn.classList.remove('active', 'btn-warning');
+        btn.classList.add('btn-outline-secondary');
+      });
+      
+      event.target.classList.remove('btn-outline-secondary');
+      event.target.classList.add('active', 'btn-warning');
+      
+      document.getElementById('modalMensajeTalla').textContent = `Talla ${talla} seleccionada (${stock} disponibles)`;
+      document.getElementById('modalMensajeTalla').className = 'text-success d-block mt-2 text-center';
+      
+      const cantidadInput = document.getElementById('modalCantidad');
+      cantidadInput.max = stock;
+      if (parseInt(cantidadInput.value) > stock) {
+        cantidadInput.value = stock;
+      }
+    }
+    
+    function cambiarCantidadModal(delta) {
+      const input = document.getElementById('modalCantidad');
+      const newValue = parseInt(input.value) + delta;
+      const maxValue = parseInt(input.max);
+      
+      if (newValue >= 1 && newValue <= maxValue) {
+        input.value = newValue;
+      }
+    }
+    
+    async function confirmarAgregarCarrito() {
+      const cantidad = parseInt(document.getElementById('modalCantidad').value);
+      const tallas = document.getElementById('modalTallasContainer').children;
+      
+      if (tallas.length > 0 && !modalTallaSeleccionada) {
+        mostrarToast('Por favor selecciona una talla', 'warning');
+        return;
+      }
+      
+      await agregarAlCarritoDirecto(modalProductoId, cantidad, modalTallaSeleccionada);
+      
+      const modal = bootstrap.Modal.getInstance(document.getElementById('tallaModal'));
+      modal.hide();
+    }
+    
+    async function agregarAlCarritoDirecto(productoId, cantidad, talla) {
+      try {
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || '';
+        let url = `/carrito/add/${productoId}?cantidad=${cantidad}`;
+        if (talla) {
+          url += `&talla=${encodeURIComponent(talla)}`;
+        }
+        
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          mostrarToast(data.message || 'Producto agregado al carrito', 'success');
+          
+          if (typeof actualizarBadgeCarrito === 'function') {
+            await actualizarBadgeCarrito();
+          }
+        } else if (response.status === 401 || response.status === 403) {
+          mostrarToast('Debes iniciar sesión', 'warning');
+          setTimeout(() => window.location.href = '/login', 2000);
+        } else {
+          const error = await response.json();
+          mostrarToast(error.message || 'Error al agregar al carrito', 'error');
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        mostrarToast('Error de conexión', 'error');
+      }
+    }
+    
+    // Filtro por categoría
+    document.addEventListener('DOMContentLoaded', function() {
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const offerItems = document.querySelectorAll('.offer-item');
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          filterBtns.forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+          const category = this.getAttribute('data-category');
+          offerItems.forEach(item => {
+            if (category === 'all' || item.getAttribute('data-category') === category) {
+              item.style.display = 'block';
+              item.classList.add('animate__fadeIn');
+            } else {
+              item.style.display = 'none';
+            }
+          });
+        });
+      });
+    });
+    // Filtro por precio
+    function applyPriceFilter() {
+      const minPrice = parseFloat(document.getElementById('minPrice').value) || 0;
+      const maxPrice = parseFloat(document.getElementById('maxPrice').value) || 99999;
+      const offerItems = document.querySelectorAll('.offer-item');
+      offerItems.forEach(item => {
+        const price = parseFloat(item.getAttribute('data-price'));
+        if (price >= minPrice && price <= maxPrice) {
+          item.style.display = 'block';
+          item.classList.add('animate__fadeIn');
+        } else {
+          item.style.display = 'none';
+        }
+      });
+    }
+    
+    // Aplicar tema al filtro
+    const applyFilterTheme = () => {
+      const filterBar = document.getElementById('filterBar');
+      if (!filterBar) return;
+      
+      const isDark = document.documentElement.classList.contains('dark-mode') || 
+                    document.documentElement.getAttribute('data-theme') === 'dark' ||
+                    document.body.classList.contains('dark-mode') ||
+                    document.body.getAttribute('data-theme') === 'dark';
+      
+      if (isDark) {
+        filterBar.style.setProperty('background-color', '#2d2d2d', 'important');
+        filterBar.style.setProperty('box-shadow', '0 4px 15px rgba(0,0,0,0.3)', 'important');
+      } else {
+        filterBar.style.setProperty('background-color', '#fff', 'important');
+        filterBar.style.setProperty('box-shadow', '0 4px 15px rgba(0,0,0,0.08)', 'important');
+      }
+    };
+    
+    // Aplicar tema cuando el DOM esté listo
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        applyFilterTheme();
+        setTimeout(applyFilterTheme, 100);
+      });
+    } else {
+      applyFilterTheme();
+      setTimeout(applyFilterTheme, 100);
+    }
+    
+    // Observar cambios en el tema
+    const filterObserver = new MutationObserver(applyFilterTheme);
+    filterObserver.observe(document.documentElement, { 
+      attributes: true, 
+      attributeFilter: ['class', 'data-theme'] 
+    });
+    filterObserver.observe(document.body, { 
+      attributes: true, 
+      attributeFilter: ['class', 'data-theme'] 
+    });
+  </script>
+</body>
+</html>

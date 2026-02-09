@@ -1,0 +1,427 @@
+﻿DOCTYPE html>
+<html lang="es" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title>Checkout - The Sneaker Vault</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <!-- SweetAlert2 para modales bonitos y sin problemas -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        /* Asegurar que el backdrop del modal no quede permanente */
+        .modal-backdrop.show { opacity: 0.5; }
+        body.modal-open { overflow: hidden; }
+    </style>
+</head>
+<body class="bg-light has-footer">
+
+    <!-- Navbar -->
+    <div th:replace="~{fragments/navbar-mejorado :: navbar}"></div>
+
+    <main class="container mb-5">
+        <div class="row">            <!-- Formulario de Pago -->
+            <div class="col-md-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4" th:text="#{checkout.title}">Información de Pago</h4>
+                        <form id="checkoutForm"d="post">
+                            <!-- CSRF para POST clásico -->
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                            <!-- Datos Personales -->
+                            <div class="mb-4">
+                                <h5 th:text="#{checkout.personalInfo}">Datos Personales</h5>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" th:text="#{checkout.name}">Nombre</label>
+                                        <input type="text" class="form-control" name="nombre" required
+                                               th:value="${usuario != null ? usuario.nombre : ''}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" th:text="#{checkout.lastName}">Apellidos</label>
+                                        <input type="text" class="form-control" name="apellidos" required
+                                               th:value="${usuario != null ? usuario.apellidos : ''}">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" th:text="#{checkout.shippingAddress}">Dirección de Envío</label>
+                                        <input type="text" class="form-control" name="direccion" required
+                                               th:value="${usuario != null ? usuario.direccion : ''}">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Datos de Tarjeta (ocultos inicialmente) -->
+                            <div id="datosTarjeta" class="mb-4" style="display:none;">
+                                <h5 th:text="#{checkout.cardInfo}">Datos de Tarjeta</h5>
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label" th:text="#{checkout.cardNumber}">Número de Tarjeta</label>
+                                        <input type="text" class="form-control" name="cardNumber" id="cardNumber"
+                                               pattern="[0-9]{16}" maxlength="16"
+                                               placeholder="1234567890123456">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" th:text="#{checkout.cardMonth}">Mes</label>
+                                        <select class="form-select" name="cardMonth" id="cardMonth">
+                                            <option value="" th:text="#{checkout.cardMonth}">Mes</option>
+                                            <option th:each="i : ${#numbers.sequence(1, 12)}" 
+                                                    th:value="${i}" th:text="${i}">01</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" th:text="#{checkout.cardYear}">Año</label>
+                                        <select class="form-select" name="cardYear" id="cardYear">
+                                            <option value="" th:text="#{checkout.cardYear}">Año</option>
+                                            <option th:each="i : ${#numbers.sequence(2025, 2035)}" 
+                                                    th:value="${i}" th:text="${i}">2025</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" th:text="#{checkout.cvv}">CVV</label>
+                                        <input type="text" class="form-control" name="cvv" id="cvv"
+                                               pattern="[0-9]{3,4}" maxlength="4"
+                                               placeholder="123">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cuotas (ocultas inicialmente) -->
+                            <div id="seccionCuotas" class="mb-4" style="display:none;">
+                                <h5 th:text="#{checkout.installments}">Cuotas</h5>
+                                <select class="form-select" name="cuotas" id="cuotas">
+                                    <option value="1" th:text="#{checkout.installmentsNo1}">1 cuota - Sin interés</option>
+                                    <option value="3" th:text="#{checkout.installmentsNo3}">3 cuotas - Sin interés</option>
+                                    <option value="6" th:text="#{checkout.installmentsNo6}">6 cuotas - 5% interés</option>
+                                    <option value="12" th:text="#{checkout.installmentsNo12}">12 cuotas - 10% interés</option>
+                                </select>
+                            </div>
+
+                            <button type="button" id="btnElegirPago" class="btn btn-warning text-white w-100">
+                                <i class="bi bi-credit-card"></i> <span th:text="#{checkout.choosePayment}">Elegir método de pago</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resumen del Carrito -->
+            <div class="col-md-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4" th:text="#{checkout.orderSummaryTitle}">Resumen del Pedido</h4>
+                        
+                        <div class="list-group mb-4">
+                            <div th:each="item : ${items}" class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-0" th:text="${item.nombre}">Producto</h6>
+                                        <small class="text-muted">
+                                            <span th:text="#{checkout.quantity}">Cantidad</span>: <span th:text="${item.cantidad}">1</span>
+                                        </small>
+                                    </div>
+                                    <div>
+                                        <span class="text-muted">$</span>
+                                        <span th:text="${#numbers.formatDecimal(item.totalUSD, 0, 'COMMA', 2, 'POINT')}">0.00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="border-top pt-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span th:text="#{checkout.subtotal}">Subtotal</span>:
+                                <span>$<span th:text="${#numbers.formatDecimal(totalUSD, 0, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span th:text="#{checkout.igv}">IGV (18%)</span>:
+                                <span>$<span th:text="${#numbers.formatDecimal(totalUSD * 0.18, 0, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                            </div>
+                            <div class="d-flex justify-content-between fw-bold">
+                                <span th:text="#{checkout.total}">Total</span>:
+                                <span>$<span th:text="${#numbers.formatDecimal(totalUSD * 1.18, 0, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted" th:text="#{checkout.totalPEN}">Total en PEN</span>:
+                                <span class="text-muted">S/<span th:text="${#numbers.formatDecimal(totalPEN * 1.18, 0, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+            <!-- Modal Métodos de Pago -->
+            <div class="modal fade" id="metodosPagoModal" tabindex="-1" aria-labelledby="metodosPagoLabel" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-warning text-white py-2">
+                            <h5 class="modal-title" id="metodosPagoLabel" th:text="#{checkout.selectPaymentMethod}">Selecciona un método de pago</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" th:aria-label="#{general.close}"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="card h-100 metodo-pago selectable" data-metodo="tarjeta">
+                                        <div class="card-body text-center">
+                                            <i class="bi bi-credit-card fs-1 text-warning"></i>
+                                            <h6 class="mt-2" th:text="#{checkout.paymentCard}">Tarjeta</h6>
+                                            <p class="small text-muted mb-0" th:text="#{checkout.paymentCardDesc}">Visa / MasterCard</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card h-100 metodo-pago selectable" data-metodo="efectivo">
+                                        <div class="card-body text-center">
+                                            <i class="bi bi-cash-coin fs-1 text-success"></i>
+                                            <h6 class="mt-2" th:text="#{checkout.paymentCash}">Efectivo</h6>
+                                            <p class="small text-muted mb-0" th:text="#{checkout.paymentCashDesc}">Pago contra entrega</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card h-100 metodo-pago selectable" data-metodo="yape">
+                                        <div class="card-body text-center">
+                                            <i class="bi bi-qr-code fs-1 text-primary"></i>
+                                            <h6 class="mt-2" th:text="#{checkout.paymentYape}">Yape</h6>
+                                            <p class="small text-muted mb-0" th:text="#{checkout.paymentYapeDesc}">Escanea el QR</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <hr>
+                            <div id="panelYape" class="d-none text-center">
+                                <h6 class="text-primary mb-3">
+                                    <i class="bi bi-qr-code-scan"></i> Paga con Yape
+                                </h6>
+                                <div class="qr-container bg-light p-3 rounded mx-auto" style="max-width: 250px;">
+                                    <img th:src="@{/img/qr-yape.png}" alt="QR Yape" class="img-fluid border rounded p-2 bg-white shadow-sm"/>
+                                </div>
+                                <div class="mt-3">
+                                    <p class="mb-1"><strong>Número Yape:</strong> <span class="text-primary">+51 999 888 777</span></p>
+                                    <p class="small text-muted mb-2">Escanea el código QR o usa el número para pagar</p>
+                                    <div class="alert alert-info py-2 small">
+                                        <i class="bi bi-info-circle"></i>
+                                        Total a pagar: <strong>S/ <span th:text="${#numbers.formatDecimal(totalPEN * 1.18, 0, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                                    </div>
+                                </div>
+                                <button type="button" id="btnYapeConfirm" class="btn btn-primary">
+                                    <i class="bi bi-check-circle"></i> Ya realicé el pago
+                                </button>
+                            </div>
+                            <div id="panelEfectivo" class="d-none text-center">
+                                <p class="mb-2" th:text="#{checkout.paymentCashDesc}">Confirmarás el pago al recibir tu pedido.</p>
+                                <button type="button" id="btnEfectivoConfirm" class="btn btn-success btn-sm" th:text="#{checkout.confirmPayment}">Confirmar Pedido</button>
+                            </div>
+                            <div id="panelTarjeta" class="d-none">
+                                <p class="small text-muted">Revisa los datos de tu tarjeta y confirma.</p>
+                                <button type="button" id="btnTarjetaConfirm" class="btn btn-warning text-white" th:text="#{checkout.payNow}">Pagar ahora</button>
+                            </div>
+                        </div>
+                        <div class="modal-footer py-2">
+                            <small class="text-muted">Tu información está segura <i class="bi bi-shield-lock"></i></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <style>
+                .metodo-pago.selectable{cursor:pointer;transition:all .2s;border:2px solid transparent;}
+                .metodo-pago.selectable:hover{transform:translateY(-4px);box-shadow:0 .5rem 1rem rgba(0,0,0,.15);}
+                .metodo-pago.selectable.active{border-color:#ffc107;background:#fff8e1;}
+            </style>
+
+            <script>
+                const modalPago = document.getElementById('metodosPagoModal');
+                const formCheckout = document.getElementById('checkoutForm');
+                const datosTarjeta = document.getElementById('datosTarjeta');
+                const seccionCuotas = document.getElementById('seccionCuotas');
+                const btnElegirPago = document.getElementById('btnElegirPago');
+                
+                let metodoSeleccionado = null;
+                
+                // Evitar envío tradicional del formulario para que JAMÁS navegue a /checkout/process
+                if (formCheckout) {
+                    formCheckout.addEventListener('submit', function(ev){
+                        ev.preventDefault();
+                        submitCheckoutAjax();
+                        return false;
+                    });
+                }
+                
+                async function submitCheckoutAjax(){
+                    try{
+                        const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
+                        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content');
+                        const fd = new FormData(formCheckout);
+                        const params = new URLSearchParams();
+                        fd.forEach((v,k)=>params.append(k,v));
+
+                        const res = await fetch('/carrito-session/checkout/process',{
+                            method:'POST',
+                            headers:{
+                                'Accept':'application/json',
+                                'Content-Type':'application/x-www-form-urlencoded',
+                                'X-Requested-With':'XMLHttpRequest',
+                                ...(csrfHeader && csrfToken ? { [csrfHeader]: csrfToken } : {})
+                            },
+                            body: params,
+                            credentials: 'same-origin'
+                        });
+
+                        const data = await res.json().catch(()=>({status:'error', message:'Respuesta inválida'}));
+                        if(!res.ok || data.status !== 'ok') throw new Error(data.message || 'No se pudo procesar la compra');
+
+                        // ===== ÉXITO: MOSTRAR MODAL DE CONFIRMACIÓN =====
+                        Swal.fire({
+                            icon: 'success',
+                            title: '¡Pedido Confirmado!',
+                            html: `
+                                <div class="text-center">
+                                    <p class="mb-2"><strong>Pedido #${data.pedidoId}</strong></p>
+                                    <p class="mb-0">Total: <strong>$${data.totalUSD}</strong></p>
+                                </div>
+                            `,
+                            confirmButtonText: 'Ver mis pedidos',
+                            showCancelButton: true,
+                            cancelButtonText: 'Seguir comprando',
+                            confirmButtonColor: '#28a745',
+                            cancelButtonColor: '#6c757d'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                window.location.href = '/pedidos';
+                            } else {
+                                window.location.href = '/productos';
+                            }
+                        });
+                        
+                        // Reset contador del carrito
+                        const cartCountEl = document.getElementById('cartCount');
+                        if (cartCountEl) cartCountEl.textContent = '0';
+
+                    }catch(err){
+                        console.error('Error en checkout:', err);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error en el pedido',
+                            text: err.message || 'No se pudo procesar tu compra',
+                            confirmButtonText: 'Reintentar',
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                }
+                
+                // Abrir modal
+                btnElegirPago?.addEventListener('click', ()=>{
+                    // Verificar si hay items en el carrito mirando la tabla de productos
+                    const tableBody = document.querySelector('.table tbody');
+                    const rowsWithProducts = tableBody ? tableBody.querySelectorAll('tr[th\\:each]') : [];
+                    
+                    if (!tableBody || rowsWithProducts.length === 0) {
+                        alert('Tu carrito está vacío. Agrega productos antes de proceder al pago.');
+                        window.location.href = '/productos';
+                        return;
+                    }
+                    new bootstrap.Modal(modalPago).show();
+                });
+                
+                const metodoCards = modalPago.querySelectorAll('.metodo-pago');
+                
+                function mostrarPanel(m){
+                    metodoSeleccionado = m;
+                    ['panelYape','panelEfectivo','panelTarjeta'].forEach(id=>{
+                        const panel = document.getElementById(id);
+                        if(panel) panel.classList.add('d-none');
+                    });
+                    
+                    if(m==='yape') document.getElementById('panelYape')?.classList.remove('d-none');
+                    if(m==='efectivo') document.getElementById('panelEfectivo')?.classList.remove('d-none');
+                    if(m==='tarjeta') document.getElementById('panelTarjeta')?.classList.remove('d-none');
+                }
+                
+                metodoCards.forEach(c=>c.addEventListener('click', ()=>{
+                    metodoCards.forEach(o=>o.classList.remove('active'));
+                    c.classList.add('active');
+                    mostrarPanel(c.dataset.metodo);
+                }));
+                
+                // Función para configurar campos según método
+                function configurarCampos(metodo) {
+                    // Limpiar campos previos
+                    formCheckout.querySelectorAll('input[name="metodoPago"], input[name="numeroYape"], input[name="codigoTransaccion"]').forEach(inp => inp.remove());
+                    
+                    // Agregar método de pago
+                    const inputMetodo = document.createElement('input');
+                    inputMetodo.type = 'hidden';
+                    inputMetodo.name = 'metodoPago';
+                    inputMetodo.value = metodo;
+                    formCheckout.appendChild(inputMetodo);
+                    
+                    // Mostrar/ocultar campos según método
+                    if(metodo === 'TARJETA') {
+                        datosTarjeta.style.display = 'block';
+                        seccionCuotas.style.display = 'block';
+                        // Hacer campos requeridos
+                        document.getElementById('cardNumber').required = true;
+                        document.getElementById('cardMonth').required = true;
+                        document.getElementById('cardYear').required = true;
+                        document.getElementById('cvv').required = true;
+                    } else {
+                        datosTarjeta.style.display = 'none';
+                        seccionCuotas.style.display = 'none';
+                        // Quitar required
+                        document.getElementById('cardNumber').required = false;
+                        document.getElementById('cardMonth').required = false;
+                        document.getElementById('cardYear').required = false;
+                        document.getElementById('cvv').required = false;
+                    }
+                    
+                    if(metodo === 'YAPE') {
+                        const inputYape = document.createElement('input');
+                        inputYape.type = 'hidden';
+                        inputYape.name = 'numeroYape';
+                        inputYape.value = '999999999';
+                        formCheckout.appendChild(inputYape);
+                        
+                        const inputCodigo = document.createElement('input');
+                        inputCodigo.type = 'hidden';
+                        inputCodigo.name = 'codigoTransaccion';
+                        inputCodigo.value = 'YAPE-' + Date.now();
+                        formCheckout.appendChild(inputCodigo);
+                    }
+                }
+                
+                document.getElementById('btnTarjetaConfirm')?.addEventListener('click', ()=>{
+                    configurarCampos('TARJETA');
+                    bootstrap.Modal.getInstance(modalPago).hide();
+                    btnElegirPago.innerHTML = '<i class="bi bi-credit-card"></i> Pagar con Tarjeta';
+                    btnElegirPago.onclick = () => submitCheckoutAjax();
+                });
+                
+                document.getElementById('btnEfectivoConfirm')?.addEventListener('click', ()=>{
+                    configurarCampos('EFECTIVO');
+                    bootstrap.Modal.getInstance(modalPago).hide();
+                    btnElegirPago.innerHTML = '<i class="bi bi-cash-coin"></i> Confirmar Pedido (Efectivo)';
+                    btnElegirPago.onclick = () => submitCheckoutAjax();
+                });
+                
+                document.getElementById('btnYapeConfirm')?.addEventListener('click', ()=>{
+                    configurarCampos('YAPE');
+                    bootstrap.Modal.getInstance(modalPago).hide();
+                    btnElegirPago.innerHTML = '<i class="bi bi-qr-code"></i> Confirmar Pedido (Yape)';
+                    btnElegirPago.onclick = () => submitCheckoutAjax();
+                });
+            </script>
+
+    <!-- Footer -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,634 @@
+﻿<!DOCTYPE html>
+<html lang="es" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title th:text="${producto != null} ? ${producto.nombre} + ' - The Sneaker Vault' : 'Producto'">Producto - The Sneaker Vault</title>
+    
+    <!-- Bootstrap 5.3.2 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Animate.css -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <!-- Estilos personalizados -->
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <link th:href="@{/css/estilos-mejorados.css}" rel="stylesheet">
+    
+    <style>
+      /* Estilos para selector de tallas */
+      .talla-btn {
+        min-width: 50px;
+        height: 50px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        position: relative;
+      }
+      
+      .talla-btn:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      }
+      
+      .talla-btn.active {
+        background-color: #ffc107 !important;
+        border-color: #ffc107 !important;
+        color: white !important;
+        font-weight: bold;
+      }
+      
+      .talla-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+        background-color: #f8f9fa !important;
+      }
+      
+      .talla-btn:disabled::after {
+        content: '✕';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #dc3545;
+        font-size: 1.2rem;
+        font-weight: bold;
+      }
+      
+      #mensajeTalla.fw-bold {
+        font-size: 0.95rem;
+        padding: 0.5rem;
+        border-radius: 5px;
+        background-color: rgba(220, 53, 69, 0.1);
+      }
+    </style>
+</head>
+<body class="bg-light has-footer" data-page="producto-detalle">
+
+  <!-- Navbar Mejorado -->
+  <div th:replace="~{fragments/navbar-mejorado :: navbar}"></div>
+
+  <main class="container mt-4 mb-5">
+    <!-- Producto no encontrado -->
+    <div th:if="${producto == null}" class="text-center py-5">
+        <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+        <h3 class="text-muted">Producto no encontrado</h3>
+        <p class="text-muted">El producto que buscas no existe o ha sido eliminado.</p>
+        <a th:href="@{/productos}" class="btn btn-warning">
+          <i class="fas fa-arrow-left"></i> Volver a productos
+        </a>
+    </div>
+    
+    <!-- Detalles del producto -->
+    <div th:if="${producto != null}">
+      <!-- Breadcrumb -->
+      <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+          <li class="breadcrumb-item"><a th:href="@{/productos}">Productos</a></li>
+          <li class="breadcrumb-item active" th:text="${producto.nombre}">Producto</li>
+        </ol>
+      </nav>
+      
+      <div class="row">
+        <!-- Galería de Imágenes -->
+        <div class="col-md-6 mb-4">
+          <div class="product-gallery">
+            <!-- Imagen principal -->
+            <div class="product-image-main position-relative mb-3">
+              <img th:src="@{/img/{img}(img=${producto.imagen})}" 
+                   class="img-fluid rounded shadow" 
+                   id="mainImage"
+                   th:alt="${producto.nombre}"
+                   style="width: 100%; height: 500px; object-fit: cover;">
+              
+              <!-- Botón Wishlist grande -->
+              <button class="btn btn-danger position-absolute top-0 end-0 m-3 wishlist-btn-lg shadow"
+                      th:attr="data-producto-id=${producto.id}"
+                      onclick="toggleWishlist(this)"
+                      sec:authorize="isAuthenticated()"
+                      title="Agregar a favoritos">
+                <i class="far fa-heart fa-lg"></i> Agregar a favoritos
+              </button>
+              
+              <!-- Badge de descuento -->
+              <span class="badge bg-danger position-absolute top-0 start-0 m-3 fs-6" 
+                    th:if="${producto.descuento != null && producto.descuento > 0}">
+                -<span th:text="${producto.descuento}">0</span>%
+              </span>
+            </div>
+            
+            <!-- Thumbnails de galería -->
+            <div class="product-thumbnails d-flex gap-2 overflow-auto">
+              <img th:src="@{/img/{img}(img=${producto.imagen})}" 
+                   class="img-thumbnail thumbnail-item active"
+                   onclick="cambiarImagenPrincipal(this)"
+                   style="width: 80px; height: 80px; object-fit: cover; cursor: pointer;">
+              
+              <!-- Más thumbnails si hay imágenes adicionales -->
+              <div th:if="${producto.imagenes != null}" th:each="imagen : ${producto.imagenes}">
+                <img th:src="@{/img/{img}(img=${imagen.url})}" 
+                     class="img-thumbnail thumbnail-item"
+                     onclick="cambiarImagenPrincipal(this)"
+                     style="width: 80px; height: 80px; object-fit: cover; cursor: pointer;">
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Información del Producto -->
+        <div class="col-md-6">
+          <div class="product-info">
+            <!-- Categoría -->
+            <span class="badge bg-warning text-dark mb-2" th:text="${producto.categoria}">Categoría</span>
+            
+            <!-- Nombre -->
+            <h1 class="fw-bold mb-2" th:text="${producto.nombre}">Nombre del Producto</h1>
+            
+            <!-- Marca -->
+            <p class="text-muted fs-5 mb-3">
+              <i class="fas fa-tag"></i> <span th:text="${producto.marca}">Marca</span>
+            </p>
+            
+            <!-- Rating y Reviews -->
+            <div class="mb-3 d-flex align-items-center">
+              <div class="rating me-2">
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="far fa-star text-warning"></i>
+              </div>
+              <span class="text-muted">
+                4.0 (<span id="reviewCount">0</span> reseñas)
+              </span>
+            </div>
+            
+            <!-- Precio -->
+            <div class="mb-4">
+              <h2 class="text-success fw-bold mb-0">
+                $<span th:text="${producto.precio}">0.00</span>
+              </h2>
+              <small class="text-muted" th:if="${producto.precioAnterior != null}">
+                Antes: <span class="text-decoration-line-through">$<span th:text="${producto.precioAnterior}">0.00</span></span>
+              </small>
+            </div>
+            
+            <!-- Descripción -->
+            <div class="mb-4">
+              <h5 class="fw-bold">Descripción</h5>
+              <p th:text="${producto.descripcion}">
+                Descripción del producto. Características principales, materiales, etc.
+              </p>
+            </div>
+            
+            <!-- Selector de Talla -->
+            <div class="mb-4" id="selectorTallaContainer" style="display: none;">
+              <h5 class="fw-bold mb-3">
+                <i class="fas fa-ruler"></i> Selecciona tu talla
+              </h5>
+              <div id="tallasDisponibles" class="d-flex flex-wrap gap-2">
+                <!-- Tallas cargadas dinámicamente -->
+              </div>
+              <input type="hidden" id="tallaSeleccionada" value="">
+              <small class="text-muted d-block mt-2" id="mensajeTalla">
+                Por favor selecciona una talla
+              </small>
+              <div class="alert alert-info mt-2" style="font-size: 0.85rem; padding: 0.5rem;">
+                <i class="fas fa-info-circle"></i> <strong>Nota:</strong> Las tallas <span class="text-decoration-line-through text-muted">tachadas</span> están agotadas temporalmente.
+              </div>
+            </div>
+            
+            <!-- Selector de Cantidad -->
+            <div class="mb-4">
+              <h5 class="fw-bold mb-3">
+                <i class="fas fa-calculator"></i> Cantidad
+              </h5>
+              <div class="input-group" style="max-width: 150px;">
+                <button class="btn btn-outline-secondary" type="button" onclick="cambiarCantidadDetalle(-1)">
+                  <i class="fas fa-minus"></i>
+                </button>
+                <input type="number" class="form-control text-center" id="cantidadProducto" value="1" min="1" max="10" readonly>
+                <button class="btn btn-outline-secondary" type="button" onclick="cambiarCantidadDetalle(1)">
+                  <i class="fas fa-plus"></i>
+                </button>
+              </div>
+            </div>
+            
+            <!-- Stock -->
+            <div class="mb-4">
+              <div class="alert alert-success" th:if="${producto.stock > 10}">
+                <i class="fas fa-check-circle"></i> 
+                <strong>En stock</strong> - Disponible para envío inmediato
+              </div>
+              <div class="alert alert-warning" th:if="${producto.stock > 0 && producto.stock <= 10}">
+                <i class="fas fa-exclamation-triangle"></i> 
+                <strong>¡Últimas unidades!</strong> Solo quedan <span th:text="${producto.stock}">0</span> disponibles
+              </div>
+              <div class="alert alert-danger" th:if="${producto.stock == 0}">
+                <i class="fas fa-times-circle"></i> 
+                <strong>Agotado</strong> - Producto no disponible temporalmente
+              </div>
+            </div>
+            
+            <!-- Botones de acción -->
+            <div class="d-grid gap-2 mb-4">
+              <button class="btn btn-warning btn-lg text-white" 
+                      id="btnAgregarCarrito"
+                      onclick="agregarAlCarritoConTalla()"
+                      th:disabled="${producto.stock == 0}">
+                <i class="fas fa-cart-plus"></i> <span th:text="#{product.addToCart}">Agregar al Carrito</span>
+              </button>
+              
+              <button class="btn btn-outline-danger" 
+                      th:attr="data-producto-id=${producto.id}"
+                      onclick="toggleWishlist(this)"
+                      sec:authorize="isAuthenticated()">
+                <i class="far fa-heart"></i> <span th:text="#{product.addToWishlist}">Agregar a Wishlist</span>
+              </button>
+              
+              <a th:href="@{/productos}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> <span th:text="#{cart.continueShopping}">Continuar Comprando</span>
+              </a>
+            </div>
+            
+            <!-- Información adicional -->
+            <div class="card">
+              <div class="card-body">
+                <h6 class="card-title"><i class="fas fa-truck"></i> Envío</h6>
+                <p class="card-text small mb-2">Envío gratis en compras superiores a $50</p>
+                
+                <h6 class="card-title mt-3"><i class="fas fa-shield-alt"></i> Garantía</h6>
+                <p class="card-text small mb-2">30 días de garantía en todos nuestros productos</p>
+                
+                <h6 class="card-title mt-3"><i class="fas fa-undo"></i> Devoluciones</h6>
+                <p class="card-text small mb-0">Devoluciones gratuitas dentro de los 15 días</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Tabs de información adicional y Reviews -->
+      <div class="row mt-5">
+        <div class="col-12">
+          <ul class="nav nav-tabs mb-4" id="productTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="reviews-tab" data-bs-toggle="tab" 
+                      data-bs-target="#reviews" type="button">
+                <i class="fas fa-star"></i> Reseñas (<span id="tabReviewCount">0</span>)
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="specs-tab" data-bs-toggle="tab" 
+                      data-bs-target="#specs" type="button">
+                <i class="fas fa-info-circle"></i> Especificaciones
+              </button>
+            </li>
+          </ul>
+          
+          <div class="tab-content" id="productTabsContent">
+            <!-- Tab de Reviews -->
+            <div class="tab-pane fade show active" id="reviews" role="tabpanel">
+              <h3 class="mb-4">
+                <i class="fas fa-star text-warning"></i> Reseñas de clientes
+              </h3>
+              
+              <!-- Formulario para agregar review (solo usuarios autenticados) -->
+              <div class="card mb-4" sec:authorize="isAuthenticated()">
+                <div class="card-body">
+                  <h5><i class="fas fa-pen"></i> Escribe tu reseña</h5>
+                  <form id="reviewForm" onsubmit="enviarReview(event)" th:attr="data-producto-id=${producto.id}">
+                    <div class="mb-3">
+                      <label class="form-label">Calificación *</label>
+                      <div class="rating-input">
+                        <i class="far fa-star rating-star" data-rating="1" onclick="seleccionarRating(1)"></i>
+                        <i class="far fa-star rating-star" data-rating="2" onclick="seleccionarRating(2)"></i>
+                        <i class="far fa-star rating-star" data-rating="3" onclick="seleccionarRating(3)"></i>
+                        <i class="far fa-star rating-star" data-rating="4" onclick="seleccionarRating(4)"></i>
+                        <i class="far fa-star rating-star" data-rating="5" onclick="seleccionarRating(5)"></i>
+                      </div>
+                      <input type="hidden" id="ratingValue" value="0" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                      <label for="reviewComentario" class="form-label">Tu opinión *</label>
+                      <textarea class="form-control" id="reviewComentario" 
+                                rows="4" required
+                                placeholder="Cuéntanos tu experiencia con este producto..."></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-warning">
+                      <i class="fas fa-paper-plane"></i> <span th:text="#{review.submit}">Enviar Reseña</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+              
+              <!-- Mensaje para usuarios no autenticados -->
+              <div class="alert alert-info" sec:authorize="isAnonymous()">
+                <i class="fas fa-info-circle"></i>
+                <a th:href="@{/login}">Inicia sesión</a> para dejar una reseña
+              </div>
+              
+              <!-- Lista de reviews -->
+              <div id="reviewsList">
+                <!-- Reviews cargadas dinámicamente -->
+                <div class="text-center py-4">
+                  <div class="spinner-border text-warning" role="status">
+                    <span class="visually-hidden">Cargando reseñas...</span>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Paginación de reviews -->
+              <nav aria-label="Paginación de reseñas" class="mt-4">
+                <ul class="pagination justify-content-center" id="reviewsPagination"></ul>
+              </nav>
+            </div>
+            
+            <!-- Tab de Especificaciones -->
+            <div class="tab-pane fade" id="specs" role="tabpanel">
+              <h3 class="mb-4">
+                <i class="fas fa-info-circle"></i> Especificaciones Técnicas
+              </h3>
+              <table class="table table-striped">
+                <tbody>
+                  <tr>
+                    <th width="30%">Marca</th>
+                    <td th:text="${producto.marca}">Marca</td>
+                  </tr>
+                  <tr>
+                    <th>Categoría</th>
+                    <td th:text="${producto.categoria}">Categoría</td>
+                  </tr>
+                  <tr>
+                    <th>Modelo</th>
+                    <td th:text="${producto.nombre}">Modelo</td>
+                  </tr>
+                  <tr th:if="${producto.color != null}">
+                    <th>Color</th>
+                    <td th:text="${producto.color}">Color</td>
+                  </tr>
+                  <tr th:if="${producto.talla != null}">
+                    <th>Talla</th>
+                    <td th:text="${producto.talla}">Talla</td>
+                  </tr>
+                  <tr th:if="${producto.material != null}">
+                    <th>Material</th>
+                    <td th:text="${producto.material}">Material</td>
+                  </tr>
+                  <tr>
+                    <th>SKU</th>
+                    <td th:text="${producto.id}">SKU</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </main>
+
+  <!-- Footer -->
+  <div th:replace="~{fragments/footer :: footer}"></div>
+
+  <!-- Bootstrap 5.3.2 Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <!-- SockJS y STOMP para WebSocket -->
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+  
+  <!-- Script mejorado con todas las funcionalidades -->
+  <script th:src="@{/js/app-mejorado.js}"></script>
+  
+  <script th:inline="javascript">
+    const productoId = /*[[${producto != null ? producto.id : 0}]]*/ 0;
+    let tallaSeleccionada = null;
+    let cantidadProducto = 1;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+      if (productoId === 0) return;
+      
+      // Aplicar tema y idioma guardados
+      aplicarTemaGuardado();
+      aplicarIdiomaGuardado();
+      
+      // Cargar tallas disponibles
+      cargarTallasDisponibles();
+      
+      // Cargar reviews del producto
+      cargarReviews(productoId, 0);
+      
+      // Conectar WebSocket y cargar contadores
+      if (isUserAuthenticated()) {
+        conectarWebSocket();
+        cargarNotificaciones();
+        cargarContadorWishlist();
+        verificarEnWishlist(productoId);
+      }
+      actualizarContadorCarrito();
+    });
+    
+    // Cargar tallas disponibles
+    async function cargarTallasDisponibles() {
+      try {
+        const response = await fetch(`/carrito/api/producto/${productoId}/tallas`);
+        if (response.ok) {
+          const tallas = await response.json();
+          
+          if (tallas && tallas.length > 0) {
+            // Mostrar selector de tallas
+            document.getElementById('selectorTallaContainer').style.display = 'block';
+            
+            const container = document.getElementById('tallasDisponibles');
+            container.innerHTML = '';
+            
+            tallas.forEach(talla => {
+              const btn = document.createElement('button');
+              btn.className = 'btn btn-outline-secondary talla-btn';
+              btn.textContent = talla.talla;
+              btn.disabled = !talla.disponible;
+              
+              if (!talla.disponible) {
+                // Talla sin stock - estilo deshabilitado
+                btn.classList.add('text-muted');
+                btn.style.textDecoration = 'line-through';
+                btn.title = 'Talla agotada';
+                btn.onclick = () => {
+                  document.getElementById('mensajeTalla').textContent = `Lo sentimos, la talla ${talla.talla} está agotada`;
+                  document.getElementById('mensajeTalla').className = 'text-danger d-block mt-2 fw-bold';
+                  setTimeout(() => {
+                    document.getElementById('mensajeTalla').textContent = 'Por favor selecciona una talla disponible';
+                    document.getElementById('mensajeTalla').className = 'text-muted d-block mt-2';
+                  }, 3000);
+                };
+              } else {
+                // Talla con stock - funcionalidad normal
+                btn.onclick = () => seleccionarTalla(talla.talla, talla.stock);
+                btn.title = `${talla.stock} unidades disponibles`;
+              }
+              
+              container.appendChild(btn);
+            });
+          }
+        }
+      } catch (error) {
+        console.error('Error cargando tallas:', error);
+      }
+    }
+    
+    // Seleccionar talla
+    function seleccionarTalla(talla, stock) {
+      tallaSeleccionada = talla;
+      document.getElementById('tallaSeleccionada').value = talla;
+      
+      // Actualizar estilos de botones
+      document.querySelectorAll('.talla-btn').forEach(btn => {
+        btn.classList.remove('active', 'btn-warning');
+        btn.classList.add('btn-outline-secondary');
+      });
+      
+      event.target.classList.remove('btn-outline-secondary');
+      event.target.classList.add('active', 'btn-warning');
+      
+      // Actualizar mensaje
+      document.getElementById('mensajeTalla').textContent = `Talla ${talla} seleccionada (${stock} disponibles)`;
+      document.getElementById('mensajeTalla').className = 'text-success d-block mt-2';
+      
+      // Actualizar límite de cantidad
+      const cantidadInput = document.getElementById('cantidadProducto');
+      cantidadInput.max = stock;
+      if (parseInt(cantidadInput.value) > stock) {
+        cantidadInput.value = stock;
+        cantidadProducto = stock;
+      }
+    }
+    
+    // Cambiar cantidad
+    function cambiarCantidadDetalle(delta) {
+      const input = document.getElementById('cantidadProducto');
+      const newValue = parseInt(input.value) + delta;
+      const maxValue = parseInt(input.max);
+      
+      if (newValue >= 1 && newValue <= maxValue) {
+        input.value = newValue;
+        cantidadProducto = newValue;
+      }
+    }
+    
+    // Agregar al carrito con talla
+    async function agregarAlCarritoConTalla() {
+      const container = document.getElementById('selectorTallaContainer');
+      
+      // Si hay selector de tallas visible, validar selección
+      if (container.style.display !== 'none') {
+        if (!tallaSeleccionada) {
+          // Destacar el mensaje de error
+          document.getElementById('mensajeTalla').textContent = '⚠️ Debes seleccionar una talla antes de agregar al carrito';
+          document.getElementById('mensajeTalla').className = 'text-danger d-block mt-2 fw-bold animate__animated animate__shakeX';
+          
+          // Resaltar el contenedor de tallas
+          document.getElementById('tallasDisponibles').style.border = '2px solid #dc3545';
+          document.getElementById('tallasDisponibles').style.borderRadius = '8px';
+          document.getElementById('tallasDisponibles').style.padding = '10px';
+          
+          setTimeout(() => {
+            document.getElementById('tallasDisponibles').style.border = 'none';
+            document.getElementById('tallasDisponibles').style.padding = '0';
+            document.getElementById('mensajeTalla').textContent = 'Por favor selecciona una talla';
+            document.getElementById('mensajeTalla').className = 'text-muted d-block mt-2';
+          }, 3000);
+          
+          mostrarToast('⚠️ Por favor selecciona una talla disponible', 'warning');
+          return;
+        }
+      }
+      
+      const cantidad = parseInt(document.getElementById('cantidadProducto').value);
+      
+      // Llamar a la función del app-mejorado.js
+      await agregarAlCarrito(productoId, cantidad, tallaSeleccionada);
+    }
+    
+    // Cambiar imagen principal
+    function cambiarImagenPrincipal(thumbnail) {
+      const mainImage = document.getElementById('mainImage');
+      if (mainImage) {
+        mainImage.src = thumbnail.src;
+        document.querySelectorAll('.thumbnail-item').forEach(t => t.classList.remove('active'));
+        thumbnail.classList.add('active');
+      }
+    }
+    
+    // Seleccionar rating en el formulario
+    let selectedRating = 0;
+    function seleccionarRating(rating) {
+      selectedRating = rating;
+      document.getElementById('ratingValue').value = rating;
+      
+      const stars = document.querySelectorAll('.rating-star');
+      stars.forEach((star, index) => {
+        if (index < rating) {
+          star.classList.remove('far');
+          star.classList.add('fas');
+        } else {
+          star.classList.remove('fas');
+          star.classList.add('far');
+        }
+      });
+    }
+    
+    // Enviar review
+    async function enviarReview(event) {
+      event.preventDefault();
+      
+      const rating = parseInt(document.getElementById('ratingValue').value);
+      const comentario = document.getElementById('reviewComentario').value;
+      
+      if (rating === 0) {
+        mostrarToast('Por favor selecciona una calificación', 'warning');
+        return;
+      }
+      
+      try {
+        const token = localStorage.getItem('authToken');
+        const response = await fetch('/api/reviews', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': token ? `Bearer ${token}` : ''
+          },
+          body: JSON.stringify({
+            productoId: productoId,
+            rating: rating,
+            comentario: comentario
+          })
+        });
+        
+        if (response.ok) {
+          mostrarToast('¡Reseña enviada! Será visible después de la aprobación.', 'success');
+          document.getElementById('reviewForm').reset();
+          seleccionarRating(0);
+          setTimeout(() => cargarReviews(productoId, 0), 1000);
+        } else {
+          throw new Error('Error al enviar la reseña');
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        mostrarToast('Error al enviar la reseña. Intenta de nuevo.', 'danger');
+      }
+    }
+  </script>
+</body>
+</html>

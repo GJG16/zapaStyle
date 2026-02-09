@@ -1,0 +1,148 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<div th:fragment="navbar">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+      <a class="navbar-brand" th:href="@{/}">
+  <img th:src="@{/img/logo.png}" alt="Logo" style="height:28px;margin-right:8px;"> The Sneaker Vault
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navCollapse">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navCollapse">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" th:href="@{/}">Inicio</a></li>
+          <li class="nav-item"><a class="nav-link" th:href="@{/productos}">Productos</a></li>
+          <li class="nav-item"><a class="nav-link" th:href="@{/ofertas}">Ofertas</a></li>
+          <li class="nav-item"><a class="nav-link" th:href="@{/contacto}">Contacto</a></li>
+          <!-- Carrito solo para usuarios autenticados -->
+          <li class="nav-item" sec:authorize="isAuthenticated()">
+            <a class="nav-link" th:href="@{/carrito}">Carrito</a>
+          </li>
+
+          <!-- Carrito (solo autenticados) -->
+          <li class="nav-item" sec:authorize="isAuthenticated()">
+            <a class="btn btn-outline-warning position-relative ms-2" th:href="@{/carrito}">
+              <i class="bi bi-cart3"></i>
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" 
+                    id="cartCount" 
+                    th:text="${session.cartItemCount != null ? session.cartItemCount : 0}">0</span>
+            </a>
+          </li>
+
+          <!-- Anónimo -->
+          <li class="nav-item d-flex align-items-center" sec:authorize="isAnonymous()">
+            <button class="btn btn-warning btn-sm text-white ms-lg-2" type="button" data-bs-toggle="modal" data-bs-target="#loginModal">
+              <i class="bi bi-person"></i> Iniciar sesión
+            </button>
+          </li>
+
+          <!-- Autenticado -->
+          <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+              <span th:text="${#authentication.name}">Usuario</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" th:href="@{/perfil}">Perfil</a></li>
+              <li><a class="dropdown-item" th:href="@{/pedidos}">Pedidos</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form th:action="@{/logout}" method="post">
+                  <button class="dropdown-item" type="submit">Cerrar sesión</button>
+                </form>
+              </li>
+            </ul>
+          </li>
+
+          <!-- Panel Admin sólo para ROLE_ADMIN -->
+          <li class="nav-item" sec:authorize="hasRole('ADMIN')" th:if="${not #request.requestURI.startsWith('/carrito')}">
+            <a class="nav-link text-warning" th:href="@{/admin/panel}">Panel Administrativo</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</div>
+</html>
+<!-- Modal Login Global -->
+<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true" sec:authorize="isAnonymous()">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow">
+      <div class="modal-header bg-dark text-white py-2">
+        <h5 class="modal-title" id="loginModalLabel">Iniciar sesión</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body p-4">
+        <form id="modalLoginForm" th:action="@{/login}" method="post" class="needs-validation" novalidate>
+          <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
+          <div class="mb-3">
+            <label class="form-label small text-muted">Email</label>
+            <input type="text" class="form-control" name="username" required autofocus>
+          </div>
+            <div class="mb-2">
+              <label class="form-label small text-muted">Contraseña</label>
+              <input type="password" class="form-control" name="password" required>
+            </div>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <a th:href="@{/registro}" class="small">¿No tienes cuenta? Regístrate</a>
+          </div>
+          <button class="btn btn-warning w-100 text-white" type="submit"><i class="bi bi-box-arrow-in-right me-1"></i>Entrar</button>
+          <div class="alert alert-danger mt-3 py-2 px-3 small d-none" id="loginError">Credenciales inválidas</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+ (function(){
+   const params = new URLSearchParams(window.location.search);
+   if(params.has('error')){
+     const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+     loginModal.show();
+     const err = document.getElementById('loginError');
+     if(err) err.classList.remove('d-none');
+   }
+    // Interceptar login para AJAX y refrescar navbar sin recargar página
+    const form = document.getElementById('modalLoginForm');
+    if(form){
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        const fd = new FormData(form);
+        const data = new URLSearchParams();
+        for (const [k,v] of fd.entries()) data.append(k,v);
+        fetch(form.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With':'XMLHttpRequest' },
+          body: data
+        }).then(resp => {
+          if(resp.redirected || resp.status === 200){
+            // cargar fragmento navbar actualizado
+            return fetch('/fragment/navbar', {headers:{'X-Requested-With':'XMLHttpRequest'}})
+              .then(r=>r.text())
+              .then(html => {
+                const temp = document.createElement('div');
+                temp.innerHTML = html.trim();
+                const newNav = temp.querySelector('nav.navbar');
+                const oldNav = document.querySelector('nav.navbar');
+                if(newNav && oldNav){ oldNav.replaceWith(newNav); }
+                const modalEl = document.getElementById('loginModal');
+                if(modalEl){ bootstrap.Modal.getInstance(modalEl)?.hide(); }
+              });
+          } else {
+            throw new Error('Credenciales inválidas');
+          }
+        }).catch(_=>{
+          const err = document.getElementById('loginError');
+          if(err) err.classList.remove('d-none');
+        });
+      });
+    }
+    
+    // Actualizar contador del carrito mediante WebSocket
+    if (typeof updateCartCount === 'function') {
+      // Función ya definida en global-functions.js
+      updateCartCount();
+    }
+ })();
+</script>

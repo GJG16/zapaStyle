@@ -1,0 +1,190 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- Modal Login/Register Unificado -->
+  <div th:fragment="loginModal" class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius:16px;">
+        <!-- Header Modal -->
+        <div class="modal-header bg-gradient-warning text-white border-0" style="background:linear-gradient(135deg,#FFB300,#FF6F00);padding:1.5rem;">
+          <h5 class="modal-title fw-bold" id="loginModalLabel" th:text="#{login.title}">Iniciar sesión</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" th:aria-label="#{general.close}"></button>
+        </div>
+        
+        <!-- Login Form -->
+        <div class="modal-body p-4" id="loginBody">
+          <form id="loginForm" th:action="@{/login}" method="post">
+            <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
+            
+            <div class="mb-3">
+              <label for="loginUser" class="form-label fw-500" th:text="#{login.email}">Email</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope"></i></span>
+                <input type="text" class="form-control border-start-0 ps-0" id="loginUser" name="username" 
+                       th:placeholder="#{login.emailPlaceholder}" required>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <label for="loginPass" class="form-label fw-500" th:text="#{login.password}">Contraseña</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock"></i></span>
+                <input type="password" class="form-control border-start-0 ps-0" id="loginPass" name="password" 
+                       th:placeholder="#{login.passwordPlaceholder}" required>
+              </div>
+            </div>
+            
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="rememberMe" name="remember-me">
+                <label class="form-check-label" for="rememberMe" th:text="#{login.rememberMe}">
+                  Recordarme
+                </label>
+              </div>
+              <a href="#" class="text-warning text-decoration-none small">¿Olvidaste tu contraseña?</a>
+            </div>
+            
+            <button type="submit" class="btn btn-warning text-white w-100 py-2 fw-600" style="border-radius:8px;" th:text="#{login.submit}">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Entrar
+            </button>
+          </form>
+          
+          <div class="text-center mt-3">
+            <span class="text-muted" th:text="#{login.noAccount}">¿No tienes cuenta?</span>
+            <button class="btn btn-link text-warning fw-600 p-0 ms-1" id="showRegister" th:text="#{login.register}">
+              Regístrate
+            </button>
+          </div>
+        </div>
+        
+        <!-- Register Form (hidden) -->
+        <div class="modal-body p-4 d-none" id="registerBody">
+          <form id="registerForm" th:action="@{/registro}" method="post">
+            <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
+            
+            <div class="mb-3">
+              <label for="registerUser" class="form-label fw-500" th:text="#{register.name}">Nombre</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-person"></i></span>
+                <input type="text" class="form-control border-start-0 ps-0" id="registerUser" name="nombre" 
+                       th:placeholder="#{register.namePlaceholder}" required minlength="2">
+              </div>
+              <small class="text-danger d-none" id="registerUserError" th:text="#{register.nameError}">
+                Ingresa un nombre (mínimo 2 caracteres)
+              </small>
+            </div>
+            
+            <div class="mb-3">
+              <label for="registerEmail" class="form-label fw-500" th:text="#{register.email}">Email</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope"></i></span>
+                <input type="email" class="form-control border-start-0 ps-0" id="registerEmail" name="email" 
+                       th:placeholder="#{register.emailPlaceholder}" required>
+              </div>
+              <small class="text-danger d-none" id="registerEmailError" th:text="#{register.emailError}">
+                Ingresa un email válido
+              </small>
+            </div>
+            
+            <div class="mb-3">
+              <label for="registerPass" class="form-label fw-500" th:text="#{register.password}">Contraseña</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock"></i></span>
+                <input type="password" class="form-control border-start-0 ps-0" id="registerPass" name="contrasena" 
+                       th:placeholder="#{register.passwordPlaceholder}" required minlength="6">
+              </div>
+              <small class="form-text text-muted" th:text="#{register.passwordHint}">Mínimo 6 caracteres</small>
+              <small class="text-danger d-none" id="registerPassError" th:text="#{register.passwordError}">
+                Contraseña mínima de 6 caracteres
+              </small>
+            </div>
+            
+            <button type="submit" class="btn btn-warning text-white w-100 py-2 fw-600" style="border-radius:8px;" th:text="#{register.submit}">
+              <i class="bi bi-person-plus me-2"></i>Registrarse
+            </button>
+          </form>
+          
+          <div class="text-center mt-3">
+            <span class="text-muted" th:text="#{register.haveAccount}">¿Ya tienes cuenta?</span>
+            <button class="btn btn-link text-warning fw-600 p-0 ms-1" id="showLogin" th:text="#{login.submit}">
+              Inicia sesión
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Script para alternar entre login y registro -->
+  <script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+      const loginBody = document.getElementById('loginBody');
+      const registerBody = document.getElementById('registerBody');
+      const showRegisterBtn = document.getElementById('showRegister');
+      const showLoginBtn = document.getElementById('showLogin');
+      const modalTitle = document.getElementById('loginModalLabel');
+      
+      const titleLogin = /*[[#{login.title}]]*/ 'Iniciar sesión';
+      const titleRegister = /*[[#{register.title}]]*/ 'Registro';
+      
+      if (showRegisterBtn) {
+        showRegisterBtn.addEventListener('click', function() {
+          loginBody.classList.add('d-none');
+          registerBody.classList.remove('d-none');
+          modalTitle.textContent = titleRegister;
+        });
+      }
+      
+      if (showLoginBtn) {
+        showLoginBtn.addEventListener('click', function() {
+          registerBody.classList.add('d-none');
+          loginBody.classList.remove('d-none');
+          modalTitle.textContent = titleLogin;
+        });
+      }
+      
+      // Validación básica en tiempo real
+      const registerForm = document.getElementById('registerForm');
+      if (registerForm) {
+        const nameInput = document.getElementById('registerUser');
+        const emailInput = document.getElementById('registerEmail');
+        const passInput = document.getElementById('registerPass');
+        
+        nameInput?.addEventListener('blur', function() {
+          const error = document.getElementById('registerUserError');
+          if (this.value.length < 2) {
+            error?.classList.remove('d-none');
+            this.classList.add('is-invalid');
+          } else {
+            error?.classList.add('d-none');
+            this.classList.remove('is-invalid');
+          }
+        });
+        
+        emailInput?.addEventListener('blur', function() {
+          const error = document.getElementById('registerEmailError');
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (!emailRegex.test(this.value)) {
+            error?.classList.remove('d-none');
+            this.classList.add('is-invalid');
+          } else {
+            error?.classList.add('d-none');
+            this.classList.remove('is-invalid');
+          }
+        });
+        
+        passInput?.addEventListener('blur', function() {
+          const error = document.getElementById('registerPassError');
+          if (this.value.length < 6) {
+            error?.classList.remove('d-none');
+            this.classList.add('is-invalid');
+          } else {
+            error?.classList.add('d-none');
+            this.classList.remove('is-invalid');
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

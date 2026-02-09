@@ -1,0 +1,349 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Categorías - The Sneaker Vault Admin</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --info-gradient: linear-gradient(135deg, #3494e6 0%, #ec6ead 100%);
+            --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        body {
+            background: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .page-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .categoria-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            margin-bottom: 1.5rem;
+        }
+        
+        .categoria-card:hover {
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+        }
+        
+        .categoria-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .categoria-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            margin-right: 1rem;
+        }
+        
+        .categoria-body {
+            padding: 1.25rem;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .stat-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        .badge-custom {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        
+        .gradient-primary { background: var(--primary-gradient); }
+        .gradient-success { background: var(--success-gradient); }
+        .gradient-info { background: var(--info-gradient); }
+        .gradient-warning { background: var(--warning-gradient); }
+        
+        .progress-custom {
+            height: 8px;
+            border-radius: 10px;
+            background: #e9ecef;
+        }
+        
+        .progress-bar-custom {
+            border-radius: 10px;
+            background: var(--primary-gradient);
+        }
+        
+        .categoria-deportivas { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .categoria-casuales { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .categoria-urbanas { background: linear-gradient(135deg, #3494e6 0%, #ec6ead 100%); }
+        .categoria-ninos { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .categoria-default { background: linear-gradient(135deg, #a8a8a8 0%, #757575 100%); }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar Admin -->
+    <div th:replace="~{fragments/admin-navbar :: adminNavbar}"></div>
+
+    <!-- Header -->
+    <div class="page-header">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="mb-2"><i class="bi bi-tags-fill"></i> Gestión de Categorías</h1>
+                    <p class="mb-0 opacity-75">Administra y visualiza las categorías de productos de tu tienda</p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <a href="/admin/productos" class="btn btn-light">
+                        <i class="bi bi-box-seam"></i> Ver Productos
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="container-fluid">
+        
+        <!-- KPIs Resumen -->
+        <div class="row mb-4">
+            <div class="col-lg-4 col-md-6 mb-3">
+                <div class="stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="categoria-icon gradient-primary">
+                            <i class="bi bi-tags"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Total Categorías</small>
+                            <h4 class="mb-0 fw-bold" th:text="${totalCategorias}">0</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-6 mb-3">
+                <div class="stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="categoria-icon gradient-success">
+                            <i class="bi bi-box-seam"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Total Productos</small>
+                            <h4 class="mb-0 fw-bold" th:text="${totalProductos}">0</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-6 mb-3">
+                <div class="stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="categoria-icon gradient-info">
+                            <i class="bi bi-graph-up"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Promedio por Categoría</small>
+                            <h4 class="mb-0 fw-bold" th:text="${totalCategorias > 0 ? #numbers.formatDecimal(totalProductos / totalCategorias, 1, 1) : '0'}">0</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista de Categorías -->
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="mb-0"><i class="bi bi-list-ul"></i> Categorías Activas</h4>
+                    <div>
+                        <input type="text" 
+                               class="form-control form-control-sm" 
+                               id="searchCategoria" 
+                               placeholder="Buscar categoría..."
+                               onkeyup="filtrarCategorias()">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row" id="categoriasContainer">
+            <!-- Tarjeta por cada categoría -->
+            <div class="col-lg-6 col-xl-4 categoria-item" 
+                 th:each="entry : ${categorias}" 
+                 th:data-nombre="${entry.key}">
+                <div class="categoria-card">
+                    <div class="categoria-header">
+                        <div class="d-flex align-items-center">
+                            <div th:class="${'categoria-icon ' + 
+                                (entry.key.toLowerCase().contains('deportiva') ? 'categoria-deportivas' : 
+                                 entry.key.toLowerCase().contains('casual') ? 'categoria-casuales' : 
+                                 entry.key.toLowerCase().contains('urbana') ? 'categoria-urbanas' : 
+                                 entry.key.toLowerCase().contains('niño') ? 'categoria-ninos' : 
+                                 'categoria-default')}">
+                                <i class="bi bi-tag-fill"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-0" th:text="${entry.key}">Categoría</h5>
+                                <small class="text-muted">
+                                    <span th:text="${entry.value.cantidad}">0</span> productos
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="categoria-body">
+                        <!-- Productos -->
+                        <div class="stat-item">
+                            <span class="stat-label">
+                                <i class="bi bi-box"></i> Productos
+                            </span>
+                            <span class="stat-value text-primary" th:text="${entry.value.cantidad}">0</span>
+                        </div>
+                        
+                        <!-- Stock Total -->
+                        <div class="stat-item">
+                            <span class="stat-label">
+                                <i class="bi bi-boxes"></i> Stock Total
+                            </span>
+                            <span class="stat-value text-success" th:text="${entry.value.stockTotal}">0</span>
+                        </div>
+                        
+                        <!-- Valor Inventario -->
+                        <div class="stat-item">
+                            <span class="stat-label">
+                                <i class="bi bi-currency-dollar"></i> Valor Inventario
+                            </span>
+                            <span class="stat-value text-info">
+                                $<span th:text="${#numbers.formatDecimal(entry.value.valorInventario, 1, 2)}">0.00</span>
+                            </span>
+                        </div>
+                        
+                        <!-- Ventas -->
+                        <div class="stat-item">
+                            <span class="stat-label">
+                                <i class="bi bi-cart-check"></i> Unidades Vendidas
+                            </span>
+                            <span class="stat-value text-warning" th:text="${entry.value.ventasUnidades}">0</span>
+                        </div>
+                        
+                        <!-- Barra de progreso de ventas -->
+                        <div class="mt-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <small class="text-muted">Rendimiento de Ventas</small>
+                                <small class="text-muted">
+                                    <span th:text="${entry.value.ventasUnidades > 0 ? #numbers.formatDecimal((entry.value.ventasUnidades * 100.0) / (entry.value.stockTotal + entry.value.ventasUnidades), 1, 0) : 0}">0</span>%
+                                </small>
+                            </div>
+                            <div class="progress progress-custom">
+                                <div class="progress-bar progress-bar-custom" 
+                                     role="progressbar" 
+                                     th:style="${'width: ' + (entry.value.ventasUnidades > 0 ? (entry.value.ventasUnidades * 100.0) / (entry.value.stockTotal + entry.value.ventasUnidades) : 0) + '%'}"
+                                     th:attr="aria-valuenow=${entry.value.ventasUnidades > 0 ? (entry.value.ventasUnidades * 100.0) / (entry.value.stockTotal + entry.value.ventasUnidades) : 0}">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Botón de acción -->
+                        <div class="mt-3 d-grid">
+                            <a th:href="@{/admin/productos(categoria=${entry.key})}" 
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-eye"></i> Ver Productos
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mensaje si no hay categorías -->
+        <div class="row" th:if="${categorias.isEmpty()}">
+            <div class="col-12">
+                <div class="alert alert-info text-center">
+                    <i class="bi bi-info-circle fs-1 d-block mb-3"></i>
+                    <h5>No hay categorías disponibles</h5>
+                    <p class="mb-0">Agrega productos con categorías para verlas aquí</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <p class="mb-0">© 2025 The Sneaker Vault - Gestión de Categorías | Todos los derechos reservados</p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Función para filtrar categorías
+        function filtrarCategorias() {
+            const searchValue = document.getElementById('searchCategoria').value.toLowerCase();
+            const categorias = document.querySelectorAll('.categoria-item');
+            
+            categorias.forEach(cat => {
+                const nombre = cat.getAttribute('data-nombre').toLowerCase();
+                if (nombre.includes(searchValue)) {
+                    cat.style.display = '';
+                } else {
+                    cat.style.display = 'none';
+                }
+            });
+        }
+    </script>
+
+</body>
+</html>

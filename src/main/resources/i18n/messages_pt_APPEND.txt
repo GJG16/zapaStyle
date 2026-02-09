@@ -1,0 +1,15 @@
+# Categorias / Botões extra
+home.categories.title=Categorias em Destaque
+home.exclusiveOffer=Oferta Exclusiva
+category.sports=Esportivos
+category.urban=Urbanos
+category.casual=Casuais
+category.kids=Infantil
+button.viewMore=Ver mais
+button.apply=Aplicar
+
+# Ofertas
+offers.title=Ofertas - ZapaStyle
+offers.special=Ofertas Especiais
+offers.noOffers=Não há ofertas disponíveis
+offers.comeBackLater=Volte mais tarde para encontrar descontos incríveis

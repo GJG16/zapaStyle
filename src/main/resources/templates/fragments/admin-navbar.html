@@ -1,0 +1,150 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <!-- Navbar Admin Unificado -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm" th:fragment="navbar">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" th:href="@{/admin}">
+                <i class="bi bi-speedometer2"></i> The Sneaker Vault Admin
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarAdmin">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarAdmin">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin}">
+                            <i class="bi bi-house-door"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/productos}">
+                            <i class="bi bi-box-seam"></i> Productos
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/pedidos}">
+                            <i class="bi bi-receipt"></i> Pedidos
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/graficos}">
+                            <i class="bi bi-bar-chart-line"></i> Analíticas
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/categorias}">
+                            <i class="bi bi-tags"></i> Categorías
+                        </a>
+                    </li>
+                </ul>
+                
+                <!-- Usuario y botones a la derecha -->
+                <div class="d-flex align-items-center">
+                    <span class="text-white me-3">
+                        <i class="bi bi-person-circle"></i>
+                        <span sec:authentication="name">Admin</span>
+                    </span>
+                    <a th:href="@{/}" class="btn btn-outline-light btn-sm me-2">
+                        <i class="bi bi-shop"></i> Ver Tienda
+                    </a>
+                    <form th:action="@{/logout}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-box-arrow-right"></i> Salir
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <style>
+            .navbar-dark .navbar-nav .nav-link.active {
+                background: rgba(255, 255, 255, 0.15);
+                border-radius: 5px;
+                font-weight: 600;
+            }
+            .navbar-dark .navbar-nav .nav-link:hover {
+                background: rgba(255, 255, 255, 0.1);
+                border-radius: 5px;
+            }
+            .navbar-dark .navbar-nav .nav-link {
+                padding: 0.5rem 1rem;
+                margin: 0 0.25rem;
+                transition: all 0.3s ease;
+            }
+        </style>
+    </nav>
+    
+    <!-- Fragmento alternativo con nombre adminNavbar para compatibilidad -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm" th:fragment="adminNavbar">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" th:href="@{/admin}">
+                <i class="bi bi-speedometer2"></i> The Sneaker Vault Admin
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarAdmin">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarAdmin">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin}">
+                            <i class="bi bi-house-door"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/productos}">
+                            <i class="bi bi-box-seam"></i> Productos
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/graficos}">
+                            <i class="bi bi-bar-chart-line"></i> Analíticas
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/categorias}">
+                            <i class="bi bi-tags"></i> Categorías
+                        </a>
+                    </li>
+                </ul>
+                
+                <!-- Usuario y botones a la derecha -->
+                <div class="d-flex align-items-center">
+                    <span class="text-white me-3">
+                        <i class="bi bi-person-circle"></i>
+                        <span sec:authentication="name">Admin</span>
+                    </span>
+                    <a th:href="@{/}" class="btn btn-outline-light btn-sm me-2">
+                        <i class="bi bi-shop"></i> Ver Tienda
+                    </a>
+                    <form th:action="@{/logout}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-box-arrow-right"></i> Salir
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <style>
+            .navbar-dark .navbar-nav .nav-link.active {
+                background: rgba(255, 255, 255, 0.15);
+                border-radius: 5px;
+                font-weight: 600;
+            }
+            .navbar-dark .navbar-nav .nav-link:hover {
+                background: rgba(255, 255, 255, 0.1);
+                border-radius: 5px;
+            }
+            .navbar-dark .navbar-nav .nav-link {
+                padding: 0.5rem 1rem;
+                margin: 0 0.25rem;
+                transition: all 0.3s ease;
+            }
+        </style>
+    </nav>
+</body>
+</html>

@@ -1,0 +1,61 @@
+﻿<!-- Fragmento: Footer -->
+<th:block th:fragment="footer">
+  <footer id="appFooter" class="text-warning text-center py-4 border-top shadow-sm mt-5" style="transition: background-color 0.3s, border-color 0.3s;">
+    <div class="container">
+      <p class="mb-1 fw-bold">
+        &copy; <span th:text="${#dates.format(#dates.createNow(),'yyyy')}">2025</span>
+        The Sneaker Vault - <span th:text="#{footer.rights}">Todos los derechos reservados</span>.
+      </p>
+      <small class="text-muted" th:text="#{footer.subtitle}">Calzado de calidad premium. Estilo, confort y diseño exclusivo.</small>
+      <div class="mt-3">
+        <a href="#" class="text-warning mx-2" aria-label="Facebook"><i class="fab fa-facebook fa-lg"></i></a>
+        <a href="#" class="text-warning mx-2" aria-label="Instagram"><i class="fab fa-instagram fa-lg"></i></a>
+        <a href="#" class="text-warning mx-2" aria-label="Twitter"><i class="fab fa-twitter fa-lg"></i></a>
+      </div>
+    </div>
+  </footer>
+  
+  <script>
+    // Aplicar tema al footer
+    const applyFooterTheme = () => {
+      const footer = document.getElementById('appFooter');
+      if (!footer) return;
+      
+      const isDark = document.documentElement.classList.contains('dark-mode') || 
+                    document.documentElement.getAttribute('data-theme') === 'dark' ||
+                    document.body.classList.contains('dark-mode') ||
+                    document.body.getAttribute('data-theme') === 'dark';
+      
+      if (isDark) {
+        footer.style.setProperty('background-color', '#1a1a1a', 'important');
+        footer.style.setProperty('border-color', '#444', 'important');
+      } else {
+        footer.style.setProperty('background-color', '#ffffff', 'important');
+        footer.style.setProperty('border-color', '#dee2e6', 'important');
+      }
+    };
+    
+    // Aplicar cuando el DOM esté listo
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        applyFooterTheme();
+        setTimeout(applyFooterTheme, 100);
+      });
+    } else {
+      applyFooterTheme();
+      setTimeout(applyFooterTheme, 100);
+    }
+    
+    // Observar cambios en el tema
+    const footerObserver = new MutationObserver(applyFooterTheme);
+    footerObserver.observe(document.documentElement, { 
+      attributes: true, 
+      attributeFilter: ['class', 'data-theme'] 
+    });
+    footerObserver.observe(document.body, { 
+      attributes: true, 
+      attributeFilter: ['class', 'data-theme'] 
+    });
+  </script>
+</th:block>
+<!-- Fin Fragmento Footer -->

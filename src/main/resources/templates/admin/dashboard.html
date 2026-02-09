@@ -1,0 +1,486 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Admin - The Sneaker Vault</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/estilos-mejorados.css}" rel="stylesheet"/>
+    
+    <style>
+        .stat-card:hover {
+            transform: translateY(-5px);
+            transition: all 0.3s ease;
+        }
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 2rem;
+        }
+        .btn-export {
+            background: #06D6A0;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-export:hover {
+            background: #05c090;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(6, 214, 160, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <div th:replace="~{fragments/admin-navbar :: adminNavbar}"></div>
+    
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-chart-line text-primary"></i> Dashboard Administrativo
+            </h2>
+            <div>
+                <button class="btn btn-export me-2" onclick="exportarReporte('excel')">
+                    <i class="fas fa-file-excel me-2"></i>Exportar Excel
+                </button>
+                <button class="btn btn-export" onclick="exportarReporte('csv')">
+                    <i class="fas fa-file-csv me-2"></i>Exportar CSV
+                </button>
+            </div>
+        </div>
+        
+        <!-- Métricas principales REALES desde BD -->
+        <div class="row">
+            <div class="col-md-3 mb-4">
+                <div class="card text-white bg-primary h-100 shadow" data-stat="productos">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="card-title">Productos</h6>
+                                <h2 class="mb-0 fw-bold" th:text="${totalProductos != null ? totalProductos : 0}">0</h2>
+                                <small><i class="bi bi-box-seam"></i> En catálogo</small>
+                            </div>
+                            <i class="bi bi-box-seam" style="font-size: 3rem; opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top border-white-50">
+                        <a th:href="@{/admin/productos}" class="text-white text-decoration-none">
+                            Ver detalles <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-4">
+                <div class="card text-white bg-success h-100 shadow" data-stat="ventas">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="card-title">Ventas Hoy</h6>
+                                <h2 class="mb-0 fw-bold" th:text="${totalVentas != null ? totalVentas : 0}">0</h2>
+                                <small><i class="bi bi-graph-up"></i> Pedidos</small>
+                            </div>
+                            <i class="bi bi-cart-check" style="font-size: 3rem; opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top border-white-50">
+                        <a th:href="@{/admin/pedidos}" class="text-white text-decoration-none">
+                            Ver pedidos <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-4">
+                <div class="card text-white bg-info h-100 shadow" data-stat="usuarios">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="card-title">Usuarios</h6>
+                                <h2 class="mb-0 fw-bold" th:text="${totalUsuarios != null ? totalUsuarios : 0}">0</h2>
+                                <small><i class="bi bi-people"></i> Registrados</small>
+                            </div>
+                            <i class="bi bi-people" style="font-size: 3rem; opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top border-white-50">
+                        <span class="text-white">Sistema de usuarios activo</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-4">
+                <div class="card text-white bg-warning h-100 shadow" data-stat="ingresos">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="card-title">Ingresos Total</h6>
+                                <h2 class="mb-0 fw-bold">$<span th:text="${#numbers.formatDecimal(totalIngresos ?: 0, 1, 2)}">0.00</span></h2>
+                                <small><i class="bi bi-cash-coin"></i> Acumulado</small>
+                            </div>
+                            <i class="bi bi-currency-dollar" style="font-size: 3rem; opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top border-dark">
+                        <a th:href="@{/admin/graficos}" class="text-dark text-decoration-none">
+                            Ver gráficos <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts Row -->
+        <div class="row mt-4 mb-4">
+            <div class="col-md-8">
+                <div class="chart-container">
+                    <h5 class="mb-3">
+                        <i class="fas fa-chart-area text-primary me-2"></i>
+                        Ventas del Mes
+                    </h5>
+                    <canvas id="ventasChart" height="80"></canvas>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="chart-container">
+                    <h5 class="mb-3">
+                        <i class="fas fa-chart-pie text-success me-2"></i>
+                        Productos por Categoría
+                    </h5>
+                    <canvas id="categoriasChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Acciones rápidas -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <h4 class="mb-3"><i class="fas fa-bolt text-warning"></i> Acciones Rápidas</h4>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="bi bi-plus-circle text-success" style="font-size: 3rem;"></i>
+                        <h5 class="card-title mt-3">Agregar Producto</h5>
+                        <p class="card-text">Añade un nuevo producto al catálogo</p>
+                        <a th:href="@{/admin/productos}" class="btn btn-outline-success">
+                            <i class="bi bi-box-seam"></i> Ir a Productos
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="bi bi-receipt text-primary" style="font-size: 3rem;"></i>
+                        <h5 class="card-title mt-3">Gestionar Pedidos</h5>
+                        <p class="card-text">Revisa y administra los pedidos</p>
+                        <a th:href="@{/admin/pedidos}" class="btn btn-outline-primary">
+                            <i class="bi bi-list-check"></i> Ver Pedidos
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="bi bi-bar-chart-line text-warning" style="font-size: 3rem;"></i>
+                        <h5 class="card-title mt-3">Ver Estadísticas</h5>
+                        <p class="card-text">Analiza gráficos y reportes de ventas</p>
+                        <a th:href="@{/admin/graficos}" class="btn btn-outline-warning">
+                            <i class="bi bi-graph-up"></i> Ver Gráficos
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información del sistema -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="alert alert-info shadow-sm">
+                    <h5 class="alert-heading"><i class="bi bi-info-circle"></i> Información del Sistema</h5>
+                    <hr>
+                    <p class="mb-0">
+                        <strong>Usuario actual:</strong> <span sec:authentication="name">admin@zapastyle.com</span><br>
+                        <strong>Rol:</strong> <span sec:authentication="principal.authorities">ROLE_ADMIN</span><br>
+                        <strong>Base de datos:</strong> H2 (En memoria) - jdbc:h2:mem:zapastyledb<br>
+                        <strong>Estado:</strong> <span class="badge bg-success">Sistema Operativo</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <script th:src="@{/js/app-mejorado.js}"></script>
+    
+    <script>
+        // Configurar conexión WebSocket para actualizaciones en tiempo real
+        let stompClient = null;
+        
+        function connect() {
+            console.log('🔌 Intentando conectar a WebSocket...');
+            const socket = new SockJS('/ws');
+            stompClient = Stomp.over(socket);
+            
+            stompClient.connect({}, function(frame) {
+                console.log('✅ Conectado a WebSocket exitosamente: ' + frame);
+                
+                // Suscribirse a notificaciones de productos
+                stompClient.subscribe('/topic/productos', function(message) {
+                    console.log('📦 Mensaje recibido en /topic/productos');
+                    const data = JSON.parse(message.body);
+                    console.log('Datos del producto:', data);
+                    
+                    // Mostrar notificación toast
+                    showToast('Nuevo Producto', data.mensaje || 'Se agregó un nuevo producto al catálogo');
+                    
+                    // Actualizar contador de productos
+                    location.reload(); // O actualizar solo el contador dinámicamente
+                });
+                console.log('✅ Suscrito a /topic/productos');
+                
+                // Suscribirse a notificaciones de ventas
+                stompClient.subscribe('/topic/ventas', function(message) {
+                    console.log('🛒 Mensaje recibido en /topic/ventas');
+                    const data = JSON.parse(message.body);
+                    console.log('Datos de la venta:', data);
+                    showToast('Nueva Venta', 'Cliente: ' + (data.cliente || 'Desconocido') + ' - Total: $' + (data.totalUSD || 0));
+                    // Actualizar métricas dinámicamente
+                });
+                console.log('✅ Suscrito a /topic/ventas');
+                
+                // Suscribirse a actualizaciones de métricas
+                stompClient.subscribe('/topic/metricas', function(message) {
+                    console.log('📊 Mensaje recibido en /topic/metricas');
+                    const metricas = JSON.parse(message.body);
+                    console.log('Métricas recibidas:', metricas);
+                    actualizarMetricas(metricas);
+                });
+                console.log('✅ Suscrito a /topic/metricas');
+                console.log('🎉 Todas las suscripciones WebSocket activas');
+            }, function(error) {
+                console.error('❌ Error al conectar WebSocket:', error);
+                console.log('🔄 Reintentando conexión en 5 segundos...');
+                setTimeout(connect, 5000);
+            });
+        }
+        
+        function showToast(title, message) {
+            // Crear toast Bootstrap
+            const toastHtml = `
+                <div class="toast align-items-center text-white bg-success border-0" role="alert" style="position:fixed;top:20px;right:20px;z-index:9999;">
+                    <div class="d-flex">
+                        <div class="toast-body">
+                            <strong>${title}</strong><br>${message}
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    </div>
+                </div>
+            `;
+            const toastElement = document.createElement('div');
+            toastElement.innerHTML = toastHtml;
+            document.body.appendChild(toastElement);
+            const toast = new bootstrap.Toast(toastElement.querySelector('.toast'), {delay: 5000});
+            toast.show();
+            setTimeout(() => toastElement.remove(), 6000);
+        }
+        
+        function actualizarMetricas(metricas) {
+            console.log('📊 Actualizando métricas del dashboard:', metricas);
+            
+            // Actualizar contador de productos
+            if (metricas.totalProductos !== undefined) {
+                const prodElement = document.querySelector('[data-stat="productos"] .fw-bold');
+                if (prodElement) {
+                    prodElement.textContent = metricas.totalProductos;
+                    console.log('✅ Productos actualizados:', metricas.totalProductos);
+                    prodElement.classList.add('animate__animated', 'animate__bounce');
+                    setTimeout(() => prodElement.classList.remove('animate__animated', 'animate__bounce'), 1000);
+                }
+            }
+            
+            // Actualizar contador de ventas
+            if (metricas.totalVentas !== undefined) {
+                const ventasElement = document.querySelector('[data-stat="ventas"] .fw-bold');
+                if (ventasElement) {
+                    ventasElement.textContent = metricas.totalVentas;
+                    console.log('✅ Ventas actualizadas:', metricas.totalVentas);
+                    ventasElement.classList.add('animate__animated', 'animate__bounce');
+                    setTimeout(() => ventasElement.classList.remove('animate__animated', 'animate__bounce'), 1000);
+                }
+            }
+            
+            // Actualizar ingresos totales
+            if (metricas.totalIngresos !== undefined) {
+                const ingresosElement = document.querySelector('[data-stat="ingresos"] .fw-bold');
+                if (ingresosElement) {
+                    ingresosElement.textContent = '$' + metricas.totalIngresos.toFixed(2);
+                    console.log('✅ Ingresos actualizados:', metricas.totalIngresos);
+                    ingresosElement.classList.add('animate__animated', 'animate__pulse');
+                    setTimeout(() => ingresosElement.classList.remove('animate__animated', 'animate__pulse'), 1000);
+                }
+            }
+            
+            // Actualizar usuarios
+            if (metricas.totalUsuarios !== undefined) {
+                const usuariosElement = document.querySelector('[data-stat="usuarios"] .fw-bold');
+                if (usuariosElement) {
+                    usuariosElement.textContent = metricas.totalUsuarios;
+                    console.log('✅ Usuarios actualizados:', metricas.totalUsuarios);
+                }
+            }
+            
+            showToast('Métricas Actualizadas', 'El dashboard se ha actualizado con los últimos datos');
+            
+            // Recargar gráficos si es necesario
+            if (metricas.recargarGraficos) {
+                cargarGraficoVentas();
+                cargarGraficoCategorias();
+            }
+        }
+        
+        // ===== GRÁFICOS CON CHART.JS =====
+        
+        // Gráfico de Ventas Mensuales
+        let ventasChart;
+        async function cargarGraficoVentas() {
+            try {
+                const response = await fetch('/api/reportes/ventas-mensuales');
+                const data = await response.json();
+                
+                const ctx = document.getElementById('ventasChart').getContext('2d');
+                
+                if (ventasChart) ventasChart.destroy();
+                
+                ventasChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels || ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+                        datasets: [{
+                            label: 'Ventas ($)',
+                            data: data.valores || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                            borderColor: '#FF6B35',
+                            backgroundColor: 'rgba(255, 107, 53, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error al cargar gráfico de ventas:', error);
+            }
+        }
+
+        // Gráfico de Categorías
+        let categoriasChart;
+        async function cargarGraficoCategorias() {
+            try {
+                const response = await fetch('/api/productos/por-categoria');
+                const data = await response.json();
+                
+                const ctx = document.getElementById('categoriasChart').getContext('2d');
+                
+                if (categoriasChart) categoriasChart.destroy();
+                
+                categoriasChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.labels || ['Deportiva', 'Casual', 'Urbana', 'Niños'],
+                        datasets: [{
+                            data: data.valores || [25, 30, 25, 20],
+                            backgroundColor: [
+                                '#FF6B35',
+                                '#004E89',
+                                '#06D6A0',
+                                '#FFB627'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error al cargar gráfico de categorías:', error);
+            }
+        }
+
+        // ===== EXPORTAR REPORTES =====
+        
+        async function exportarReporte(formato) {
+            try {
+                const endpoint = formato === 'excel' ? 
+                    '/api/reportes/ventas-excel' : 
+                    '/api/reportes/ventas-csv';
+                
+                const response = await fetch(endpoint);
+                
+                if (!response.ok) {
+                    throw new Error('Error al exportar reporte');
+                }
+                
+                const blob = await response.blob();
+                
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `reporte-ventas-${new Date().toISOString().split('T')[0]}.${formato === 'excel' ? 'xlsx' : 'csv'}`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+                
+                showToast('Éxito', `Reporte exportado correctamente en formato ${formato.toUpperCase()}`);
+                
+            } catch (error) {
+                console.error('Error al exportar reporte:', error);
+                showToast('Error', 'No se pudo exportar el reporte. Intenta de nuevo.');
+            }
+        }
+        
+        // Conectar al cargar la página
+        document.addEventListener('DOMContentLoaded', () => {
+            connect();
+            cargarGraficoVentas();
+            cargarGraficoCategorias();
+        });
+    </script>
+    
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

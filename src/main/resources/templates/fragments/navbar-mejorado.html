@@ -1,0 +1,281 @@
+﻿<!-- Fragmento: Navbar Mejorado -->
+
+<!-- Script inline para aplicar tema al navbar ANTES de renderizar -->
+<script>
+(function() {
+    const isDark = localStorage.getItem('theme') === 'dark';
+    if (isDark) {
+        document.documentElement.classList.add('dark-mode');
+        document.documentElement.setAttribute('data-theme', 'dark');
+    }
+})();
+</script>
+
+<!-- NAVBAR MEJORADO CON TODAS LAS FUNCIONALIDADES -->
+<nav th:fragment="navbar" class="navbar navbar-expand-lg border-bottom shadow-sm sticky-top" id="mainNavbar" style="transition: background-color 0.3s, border-color 0.3s;">
+    <div class="container-fluid px-4">
+        
+        <!-- Logo y Nombre -->
+        <a class="navbar-brand fw-bold text-uppercase d-flex align-items-center" th:href="@{/}">
+            <img th:src="@{/img/logo.png}" alt="Logo" style="height:40px;margin-right:10px;" onerror="this.style.display='none'">
+            <span class="text-warning">THE SNEAKER VAULT</span>
+        </a>
+
+        <!-- Toggle para móvil -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarMain">
+            
+            <!-- Menú Principal -->
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/}">
+                        <i class="fas fa-home"></i> <span th:text="#{nav.home}">Inicio</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/productos}">
+                        <i class="fas fa-shoe-prints"></i> <span th:text="#{nav.products}">Productos</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/ofertas}">
+                        <i class="fas fa-tags"></i> <span th:text="#{nav.offers}">Ofertas</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/contacto}">
+                        <i class="fas fa-envelope"></i> <span th:text="#{nav.contact}">Contacto</span>
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Búsqueda Avanzada -->
+            <form class="d-flex me-3 position-relative search-form" role="search">
+          <input class="form-control me-2 pe-5" type="search" id="searchInput" 
+              th:placeholder="#{search.placeholder}"
+                       autocomplete="off">
+                <button class="btn btn-outline-warning search-btn" type="button" onclick="buscarProductos()">
+                    <i class="fas fa-search"></i>
+                </button>
+                <!-- Dropdown de resultados de búsqueda -->
+                <div id="searchResults" class="search-results-dropdown d-none"></div>
+            </form>
+
+            <!-- Acciones de Usuario -->
+            <div class="d-flex align-items-center gap-2">
+                
+                <!-- Selector de Idioma -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" 
+                            id="languageSelector" data-bs-toggle="dropdown">
+                        <i class="fas fa-globe"></i> <span id="currentLang">ES</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#" onclick="cambiarIdioma('es')">
+                            <span class="fi fi-es"></span> Español
+                        </a></li>
+                        <li><a class="dropdown-item" href="#" onclick="cambiarIdioma('en')">
+                            <span class="fi fi-gb"></span> English
+                        </a></li>
+                        <li><a class="dropdown-item" href="#" onclick="cambiarIdioma('de')">
+                            <span class="fi fi-de"></span> Deutsch
+                        </a></li>
+                        <li><a class="dropdown-item" href="#" onclick="cambiarIdioma('pt')">
+                            <span class="fi fi-br"></span> Português
+                        </a></li>
+                    </ul>
+                </div>
+
+                <!-- Toggle Modo Oscuro -->
+                <button class="btn btn-outline-secondary btn-sm" id="darkModeToggle" 
+                        onclick="toggleDarkMode()" title="Cambiar tema">
+                    <i class="fas fa-moon" id="darkModeIcon"></i>
+                </button>
+
+                <!-- Notificaciones (solo para usuarios autenticados) -->
+                <div class="dropdown" sec:authorize="isAuthenticated()">
+                    <button class="btn btn-outline-warning btn-sm position-relative" type="button" 
+                            id="notificationsDropdown" data-bs-toggle="dropdown">
+                        <i class="fas fa-bell"></i>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none"
+                              id="notificationBadge">0</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end notification-dropdown" style="width: 350px; max-height: 400px; overflow-y: auto;">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                            <h6 class="mb-0">Notificaciones</h6>
+                            <button class="btn btn-sm btn-link text-decoration-none" onclick="marcarTodasLeidas()">
+                                <small>Marcar todas como leídas</small>
+                            </button>
+                        </div>
+                        <div id="notificationsList" class="list-group list-group-flush">
+                            <div class="text-center py-4 text-muted">
+                                <i class="fas fa-inbox fa-2x mb-2"></i>
+                                <p>No hay notificaciones</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Wishlist (solo para usuarios autenticados) -->
+                <a class="btn btn-outline-danger btn-sm position-relative" 
+                   th:href="@{/wishlist}" sec:authorize="isAuthenticated()" 
+                   title="Lista de deseos">
+                    <i class="fas fa-heart"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none"
+                          id="wishlistBadge">0</span>
+                </a>
+
+                <!-- Carrito -->
+                <a class="btn btn-warning text-white btn-sm position-relative" 
+                   th:href="@{/carrito}" 
+                   title="Carrito de compras">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                          id="cartBadge"
+                          th:text="${session.cartItemCount != null ? session.cartItemCount : 0}">0</span>
+                </a>
+
+                <!-- Usuario Autenticado -->
+                <div class="dropdown" sec:authorize="isAuthenticated()">
+                    <button class="btn btn-success btn-sm dropdown-toggle" type="button" 
+                            id="userDropdown" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle"></i>
+                        <span sec:authentication="name">Usuario</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" th:href="@{/perfil}">
+                                <i class="fas fa-user"></i> <span th:text="#{nav.profile}">Mi Perfil</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/pedidos}">
+                                <i class="fas fa-box"></i> <span th:text="#{nav.orders}">Mis Pedidos</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/wishlist}">
+                                <i class="fas fa-heart"></i> <span th:text="#{nav.wishlist}">Lista de Deseos</span>
+                            </a>
+                        </li>
+                        <li sec:authorize="hasRole('ADMIN')">
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li sec:authorize="hasRole('ADMIN')">
+                            <a class="dropdown-item text-primary" th:href="@{/admin}">
+                                <i class="fas fa-tachometer-alt"></i> <span th:text="#{nav.admin}">Administración</span>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="d-inline">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="fas fa-sign-out-alt"></i> <span th:text="#{nav.logout}">Cerrar Sesión</span>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Botones Login/Registro (solo para usuarios NO autenticados) -->
+                <div sec:authorize="isAnonymous()" class="d-flex gap-2">
+                    <a class="btn btn-outline-warning btn-sm" th:href="@{/login}">
+                        <i class="fas fa-sign-in-alt"></i> <span th:text="#{nav.login}">Iniciar Sesión</span>
+                    </a>
+                    <a class="btn btn-warning text-white btn-sm" th:href="@{/registro}">
+                        <i class="fas fa-user-plus"></i> <span th:text="#{nav.register}">Registrarse</span>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</nav>
+
+<script>
+    // Aplicar tema al navbar
+    const applyNavbarTheme = () => {
+        const navbar = document.getElementById('mainNavbar');
+        if (!navbar) return;
+        
+        const isDark = document.documentElement.classList.contains('dark-mode') || 
+                      document.documentElement.getAttribute('data-theme') === 'dark' ||
+                      document.body.classList.contains('dark-mode') ||
+                      document.body.getAttribute('data-theme') === 'dark';
+        
+        if (isDark) {
+            navbar.style.setProperty('background-color', '#2d2d2d', 'important');
+            navbar.style.setProperty('border-color', '#444', 'important');
+            
+            navbar.querySelectorAll('.nav-link, .navbar-brand span').forEach(el => {
+                el.style.setProperty('color', '#f0f0f0', 'important');
+            });
+            
+            navbar.querySelectorAll('.btn-outline-secondary, .btn-outline-warning').forEach(el => {
+                if (!el.classList.contains('btn-warning') && !el.classList.contains('btn-success')) {
+                    el.style.setProperty('color', '#ffc107', 'important');
+                    el.style.setProperty('border-color', '#ffc107', 'important');
+                }
+            });
+            
+            const searchInput = navbar.querySelector('input[type="search"]');
+            if (searchInput) {
+                searchInput.style.setProperty('background-color', '#1a1a1a', 'important');
+                searchInput.style.setProperty('border-color', '#444', 'important');
+                searchInput.style.setProperty('color', '#f0f0f0', 'important');
+            }
+        } else {
+            navbar.style.setProperty('background-color', '#ffffff', 'important');
+            navbar.style.setProperty('border-color', '#dee2e6', 'important');
+            
+            navbar.querySelectorAll('.nav-link, .navbar-brand span').forEach(el => {
+                el.style.setProperty('color', '#333333', 'important');
+            });
+            
+            navbar.querySelectorAll('.btn-outline-secondary, .btn-outline-warning').forEach(el => {
+                if (!el.classList.contains('btn-warning') && !el.classList.contains('btn-success')) {
+                    el.style.setProperty('color', '#333', 'important');
+                    el.style.setProperty('border-color', '#ffc107', 'important');
+                }
+            });
+            
+            const searchInput = navbar.querySelector('input[type="search"]');
+            if (searchInput) {
+                searchInput.style.setProperty('background-color', '#ffffff', 'important');
+                searchInput.style.setProperty('border-color', '#ced4da', 'important');
+                searchInput.style.setProperty('color', '#212529', 'important');
+            }
+        }
+    };
+    
+    // Aplicar tema cuando el DOM esté listo
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+            applyNavbarTheme();
+            // Aplicar nuevamente después de un pequeño delay para asegurar
+            setTimeout(applyNavbarTheme, 100);
+        });
+    } else {
+        applyNavbarTheme();
+        setTimeout(applyNavbarTheme, 100);
+    }
+    
+    // Observar cambios
+    const observer = new MutationObserver(applyNavbarTheme);
+    observer.observe(document.documentElement, { 
+        attributes: true, 
+        attributeFilter: ['class', 'data-theme'] 
+    });
+    
+    // Exponer globalmente
+    window.updateNavbarTheme = applyNavbarTheme;
+</script>
+
+<!-- Toast Container para notificaciones flotantes -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- Fin Fragmento Navbar -->
